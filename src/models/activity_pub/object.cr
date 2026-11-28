@@ -297,14 +297,19 @@ module ActivityPub
       !!quote_authorization?.try(&.valid_for?(self, quoted_object))
     end
 
-    # Updates the thread and saves the object.
+    # Returns the thread, updating it if it is not current.
     #
-    # On older databases, threads are lazily migrated. This is a
-    # convenience method for triggering the update and save, and
-    # returning the value.
+    # On older databases, threads are lazily migrated. This migrates
+    # only this object's thread. It does not save the object and does
+    # not update replies -- use `save` for that. The object must
+    # already be saved.
     #
     def thread!
-      save.thread.not_nil!
+      new_thread = compute_thread
+      if self.thread != new_thread
+        update_property(:thread, new_thread)
+      end
+      new_thread
     end
 
     def before_validate
@@ -1212,20 +1217,23 @@ module ActivityPub
     end
 
     private def update_thread
-      new_thread =
-        if self.in_reply_to_iri
-          if self.in_reply_to? && self.in_reply_to.thread
-            self.in_reply_to.thread
-          elsif self.in_reply_to? && self.in_reply_to.in_reply_to_iri
-            self.in_reply_to.in_reply_to_iri
-          else
-            self.in_reply_to_iri
-          end
-        else
-          self.iri
-        end
+      new_thread = compute_thread
       if self.thread != new_thread
         self.thread = new_thread
+      end
+    end
+
+    private def compute_thread
+      if (in_reply_to_iri = self.in_reply_to_iri)
+        if self.in_reply_to? && (thread = self.in_reply_to.thread)
+          thread
+        elsif self.in_reply_to? && (thread = self.in_reply_to.in_reply_to_iri)
+          thread
+        else
+          in_reply_to_iri
+        end
+      else
+        self.iri
       end
     end
 

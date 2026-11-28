@@ -1874,18 +1874,24 @@ Spectator.describe ActivityPub::Object do
   end
 
   describe "#thread!" do
-    let_build(:object)
+    let_create(:object)
 
-    it "updates the thread" do
-      expect { object.thread! }.to change { object.thread }.from(nil).to(object.iri)
-    end
-
-    it "saves the updated object" do
-      expect { object.thread! }.to change { ActivityPub::Object.find?(object.iri) }.from(nil).to(object)
-    end
+    before_each { object.update_property(:thread, nil) }
 
     it "returns the thread" do
       expect(object.thread!).to eq(object.iri)
+    end
+
+    it "stores the thread" do
+      expect { object.thread! }.to change { ActivityPub::Object.find(object.id).thread }.from(nil).to(object.iri)
+    end
+
+    context "with unsaved changes" do
+      before_each { object.assign(content: "changed") }
+
+      it "does not save the changes" do
+        expect { object.thread! }.not_to change { ActivityPub::Object.find(object.id).content }
+      end
     end
   end
 

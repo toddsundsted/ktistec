@@ -224,7 +224,7 @@ class StreamingController
 
   get "/stream/objects/:id" do |env|
     id = id_param(env)
-    unless ActivityPub::Object.find?(id)
+    unless ActivityPub::Object.find?(id, include_deleted: true)
       not_found
     end
     setup_response(env)
@@ -242,7 +242,7 @@ class StreamingController
 
   get "/stream/objects/:id/thread" do |env|
     id = id_param(env)
-    unless (object = ActivityPub::Object.find?(id))
+    unless (object = ActivityPub::Object.find?(id, include_deleted: true))
       not_found
     end
     setup_response(env)

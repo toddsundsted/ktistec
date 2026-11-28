@@ -103,9 +103,9 @@ addition to CommonMark syntax, Ktistec supports hashtags and mentions.
 Ktistec supports inline placement of images, with ActivityPub image
 attachments used for compatibility with non-Ktistec servers. Images
 support focal point positioning to ensure the most important part of
-an image is always visible in thumbnails. Focal point positioning
-currently only works with federated attachments. There is no means to
-edit an image's focal point locally at this time.
+an image is always visible in thumbnails. To set an image's focal
+point, click the image in the editor and click "Edit". Then click or
+drag on the image (or use the arrow keys) to place the focal point.
 
 <img src="https://raw.githubusercontent.com/toddsundsted/ktistec/main/images/aecz36.png" width=460>
 

@@ -1,4 +1,5 @@
 require "ameba"
+require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Prevents imperative Factory usage in specs.

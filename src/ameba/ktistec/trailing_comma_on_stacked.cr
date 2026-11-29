@@ -1,4 +1,5 @@
 require "ameba"
+require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Enforces trailing commas on stacked arguments and collection

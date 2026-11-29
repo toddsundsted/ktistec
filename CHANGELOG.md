@@ -1,6 +1,26 @@
 # Changelog
 All notable changes to this project are documented in this file.
 
+## [v3.16.2]
+### Added
+- Set an image's focal point alongside its alt text in the editor.
+- Retry deliveries to recipients that failed transiently.
+
+### Fixed
+- Return a bad request for malformed inbox bodies.
+- Return a bad request for unresolvable actors or objects in search and remote interactions.
+- Don't save a search or remote interaction object whose actor can't be fetched.
+- Mark an actor down only when refreshing it fails permanently.
+- Let `update_credentials` accept large avatar and header uploads.
+- Enforce CSRF tokens regardless of the content type's case.
+- Answer HEAD on stream routes without subscribing.
+- Keep `submit-on-change` forms working after a morph refresh.
+
+### Changed
+- Limit request body sizes before any handler parses the body.
+- Set `SameSite=Lax` on the session cookie.
+- Hide defaulted log levels on the system page.
+
 ## [v3.16.1]
 ### Added
 - Report deleted and blocked posts and actors in the `get_thread` and `analyze_thread` MCP tools.
@@ -1037,6 +1057,7 @@ Note: Crystal version 1.17.0 introduced two breaking issues for Ktistec:
 - Remove `prefix` parameter from initialize and assign.
 
 ## Footnotes
+[v3.16.2]: https://github.com/toddsundsted/ktistec/compare/df7e0d5b...dd1bf0a4
 [v3.16.1]: https://github.com/toddsundsted/ktistec/compare/5d5bdaa5...6e8e6e0f
 [v3.16.0]: https://github.com/toddsundsted/ktistec/compare/c40ba2ab...25d10229
 [v3.15.0]: https://github.com/toddsundsted/ktistec/compare/0aedeb42...3db34af4

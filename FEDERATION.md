@@ -190,7 +190,7 @@ The FEP requires that a voter have permission to vote when the poll is not publi
 **Delivery:**
 - Activities are delivered to recipient inboxes
 - Shared inbox (`/inbox`) is supported for efficiency
-- Failed deliveries are retried with exponential backoff
+- Deliveries that fail transiently (`401`, `408`, `429`, `5xx`, or a network error such as a timeout or connection failure) are retried up to 6 times with exponential backoff, starting at 5 minutes; only the recipients that failed are retried
 
 **Receiving:**
 - Inbound activities are accepted at both the shared inbox (`/inbox`) and per-actor inboxes
@@ -202,6 +202,7 @@ A POST to an inbox is answered with a status code that tells the sender whether 
 
 - `200 OK` - The activity was accepted, or had already been applied
 - `400 Bad Request` - The activity is permanently unacceptable: the body is blank or malformed, the type is unsupported, the signature cannot be verified. Do not retry.
+- `413 Payload Too Large` - The body exceeds 1 MiB. Do not retry.
 - `502 Bad Gateway` - Processing could not complete because a remote fetch it depended on timed out or failed transiently. Try again.
 
 ### Collections

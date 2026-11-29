@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Admin: Accounts
 h1.ui.header Accounts
 .ui.segment

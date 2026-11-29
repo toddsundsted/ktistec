@@ -1,5 +1,5 @@
 - title = env.request.path.split("/").last.titleize
-- content_for "title" do
+- provide "title" do
   = title
 h1= title
 section.ui.feed data-controller="icon-load-error"

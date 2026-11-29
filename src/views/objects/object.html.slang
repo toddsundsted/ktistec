@@ -1,4 +1,4 @@
-- content_for "og_metadata" do
+- provide "head" do
   - unless object.draft?
     - partial "partials/object/og_metadata"
 - if env.account? && !object.draft?

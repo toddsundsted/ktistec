@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | ##{hashtag}
 - if env.account?
   - unless Ktistec::ViewHelper.cursor_paginated?(env.params.query)

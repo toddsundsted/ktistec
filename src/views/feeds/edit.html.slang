@@ -1,6 +1,6 @@
 crystal:
   heading = (feed.draft && feed.copy_of.nil?) ? "New Feed" : "Edit Feed"
-- content_for "title" do
+- provide "title" do
   | #{heading}
 h1 = heading
 - partial "feeds/form"

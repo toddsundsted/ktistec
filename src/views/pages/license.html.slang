@@ -3,7 +3,7 @@
 - # The page provides license information for LibreJS compliance and lists all JavaScript
 - # and Crystal runtime dependencies with their licenses.
 
-- content_for "title" do
+- provide "title" do
   | License Information
 h1.ui.header
   i.code.icon

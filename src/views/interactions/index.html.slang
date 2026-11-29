@@ -1,6 +1,6 @@
 crystal:
   headline = message[0].upcase + message[1..-1] unless message.blank?
-- content_for "title" do
+- provide "title" do
   = headline
 h1 = headline
 p

@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Labels
 - if names.empty?
   .ui.basic.very.padded.center.aligned.segment

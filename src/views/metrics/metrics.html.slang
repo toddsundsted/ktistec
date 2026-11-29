@@ -1,6 +1,6 @@
-- content_for "head" do
+- provide "head" do
   meta name="turbo-cache-control" content="no-cache"
-- content_for "title" do
+- provide "title" do
   | Metrics
 crystal:
   colors = [

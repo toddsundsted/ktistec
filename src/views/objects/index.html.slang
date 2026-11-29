@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Drafts
 - if drafts.empty?
   .ui.basic.very.padded.center.aligned.segment

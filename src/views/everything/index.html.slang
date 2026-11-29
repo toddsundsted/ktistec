@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Everything
 h1 Everything
 p

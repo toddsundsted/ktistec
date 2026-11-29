@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Deck
 - if entries.empty?
   .ui.basic.very.padded.center.aligned.segment

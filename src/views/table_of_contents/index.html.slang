@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Table of Contents
 - if tree.empty?
   .ui.basic.very.padded.center.aligned.segment

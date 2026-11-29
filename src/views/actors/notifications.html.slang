@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Notifications
 - if notifications.empty?
   .ui.basic.very.padded.center.aligned.segment

@@ -6,7 +6,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        crystal: [1.19.1]
+        crystal: [1.19.1, 1.22.3]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Download source
@@ -32,7 +32,7 @@ jobs:
           restore-keys: |
             shards-${{ runner.os }}-
       - name: Install shards
-        run: shards install
+        run: shards install --skip-postinstall --skip-executables
       - name: Run tests
         run: |
           if [ "$RUNNER_OS" == "macOS" ]; then

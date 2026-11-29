@@ -1,3 +1,4 @@
+require "../../src/framework/handlers/exceptions"
 require "../../src/framework/handlers/auth"
 require "../../src/framework/handlers/limits"
 require "../../src/framework/handlers/csrf"

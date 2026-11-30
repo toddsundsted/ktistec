@@ -18,7 +18,7 @@ shards:
 
   kemal:
     git: https://github.com/kemalcr/kemal.git
-    version: 1.7.3
+    version: 1.15.0
 
   libxml_ext:
     git: https://github.com/toddsundsted/libxml_ext.git

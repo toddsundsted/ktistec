@@ -1,12 +1,5 @@
 require "kemal"
 
-class HTTP::Server
-  class Context
-    def params=(@params)
-    end
-  end
-end
-
 module Ktistec
   # HTTP method aliasing.
   #
@@ -23,11 +16,11 @@ module Ktistec
 
       # switch method and fix URL params
       env.request.method = env.params.body["_method"].upcase
-      env.params = Kemal::ParamParser.new(env.request, env.route_lookup.params)
+      env.invalidate_route_cache
 
       call_next env
     end
   end
 
-  add_handler Method.new
+  use Method.new
 end

@@ -21,6 +21,7 @@ module Ktistec::Handler
         env.redirect "#{canonical.from_iri}#{segment}", 301
       elsif (canonical = Relationship::Content::Canonical.find?(from_iri: path))
         env.request.path = "#{canonical.to_iri}#{segment}"
+        env.invalidate_route_cache
         call_next(env)
       else
         call_next(env)
@@ -28,5 +29,5 @@ module Ktistec::Handler
     end
   end
 
-  add_handler Handler::Canonical.new
+  use Handler::Canonical.new
 end

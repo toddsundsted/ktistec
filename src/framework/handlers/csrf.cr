@@ -88,7 +88,7 @@ module Ktistec
     "/api/*",
   ]
 
-  add_handler CSRF.new(
+  use CSRF.new(
     allowed_routes: CSRF_ALLOWED_ROUTES,
   )
 end

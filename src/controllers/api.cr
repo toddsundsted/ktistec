@@ -146,8 +146,8 @@ class APIController
     params =
       begin
         normalize_params(env.params.body.presence || env.params.json)
-      rescue JSON::ParseException
-        bad_request "Invalid JSON"
+      rescue Kemal::Exceptions::BadRequest
+        bad_request "Invalid request body"
       end
 
     files = env.params.files.presence if env.multipart?
@@ -163,8 +163,8 @@ class APIController
     image_url = nil
     if files
       {"avatar" => :icon, "header" => :image}.each do |form_name, target|
-        if (upload = files[form_name]?) && (filename = upload.filename.presence) && upload.tempfile.size > 0
-          result = UploadService.upload(upload.tempfile, filename, actor.id!)
+        if (upload = files[form_name]?) && (filename = upload.filename.presence) && upload.size.try(&.positive?)
+          result = upload.open { |file| UploadService.upload(file, filename, actor.id!) }
           if result.valid?
             url = "#{host}#{result.file_path.not_nil!}"
             case target

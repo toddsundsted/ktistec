@@ -236,9 +236,9 @@ class OAuth2Controller
     params =
       begin
         env.params.body.presence || env.params.json.presence
-      rescue JSON::ParseException
-        Log.debug { "Invalid JSON body" }
-        bad_request "Invalid JSON"
+      rescue Kemal::Exceptions::BadRequest
+        Log.debug { "Invalid request body" }
+        bad_request "Invalid request body"
       end
 
     if params

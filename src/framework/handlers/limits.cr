@@ -57,5 +57,5 @@ module Ktistec
     end
   end
 
-  add_handler Limits.new
+  use Limits.new
 end

@@ -8,7 +8,8 @@ module Ktistec
   # Handles exceptions that are not errors in the server, so they
   # never reach Kemal's exception handler (which logs them).
   #
-  # A malformed request body is the client's error: respond with 400.
+  # A malformed request (a body or request line Kemal can't parse) is
+  # the client's error: respond with 400.
   #
   # A client that closes its connection mid-response ends the request:
   # there is no one to respond to, and nothing to log.
@@ -18,7 +19,7 @@ module Ktistec
   class Exceptions < Kemal::Handler
     def call(env)
       call_next(env)
-    rescue HTTP::FormData::Error | MIME::Multipart::Error
+    rescue Kemal::Exceptions::BadRequest
       bad_request(env)
     rescue HTTP::Server::ClientError
       # the client is gone
@@ -37,5 +38,5 @@ module Ktistec
     end
   end
 
-  add_handler Exceptions.new
+  use Exceptions.new
 end

@@ -523,7 +523,7 @@ class ObjectsController
       names = text.lines.map(&.lstrip { |char| char == '§' || char.whitespace? }.rstrip)
       names.reject(&.empty?).uniq!(&.downcase)
     end
-  rescue KeyError | TypeCastError | JSON::ParseException
+  rescue KeyError | TypeCastError | Kemal::Exceptions::BadRequest
   end
 
   get "/remote/objects/:id/labels" do |env|

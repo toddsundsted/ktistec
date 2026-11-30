@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Filters
 h1 Content Filter Terms
 turbo-frame#terms

@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Admin: Add Account
 h1.ui.header Add Account
 p Create a new user account. Username and password are required.

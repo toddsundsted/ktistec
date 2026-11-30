@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Bookmarks
 - if objects.empty?
   .ui.basic.very.padded.center.aligned.segment

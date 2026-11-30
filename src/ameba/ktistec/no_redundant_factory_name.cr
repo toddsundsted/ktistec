@@ -1,4 +1,5 @@
 require "ameba"
+require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Flags redundant `named:` arguments on declarative factory helpers.

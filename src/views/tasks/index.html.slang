@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Tasks
 h1 Tasks
 - if running_count > 0

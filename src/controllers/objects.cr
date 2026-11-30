@@ -443,7 +443,7 @@ class ObjectsController
     end
     thread = object.thread(for_actor: env.account.actor)
     # lazily migrate objects and ensure the `thread` property is set
-    thread.first.thread!
+    thread.first.save.thread!
   end
 
   private macro find_or_new_follow
@@ -523,7 +523,7 @@ class ObjectsController
       names = text.lines.map(&.lstrip { |char| char == '§' || char.whitespace? }.rstrip)
       names.reject(&.empty?).uniq!(&.downcase)
     end
-  rescue KeyError | TypeCastError | JSON::ParseException
+  rescue KeyError | TypeCastError | Kemal::Exceptions::BadRequest
   end
 
   get "/remote/objects/:id/labels" do |env|

@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Design System
 h1 Ktistec Design System
 p This page showcases all UI components for theme development and testing.

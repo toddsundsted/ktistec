@@ -7,6 +7,9 @@ require "../spec_helper/factory"
 Spectator.describe StreamingController do
   setup_spec
 
+  # successful requests are tested with HEAD, which runs a route's
+  # lookup and returns without subscribing (see `subscribe`).
+
   describe "GET /stream/everything" do
     it "returns 401 if not authorized" do
       get "/stream/everything"
@@ -64,6 +67,24 @@ Spectator.describe StreamingController do
         get "/stream/objects/foobar"
         expect(response.status_code).to eq(400)
       end
+
+      context "given an object" do
+        let_create!(:object)
+
+        it "succeeds" do
+          head "/stream/objects/#{object.id}"
+          expect(response.status_code).to eq(200)
+        end
+
+        context "that is deleted" do
+          before_each { object.delete! }
+
+          it "succeeds" do
+            head "/stream/objects/#{object.id}"
+            expect(response.status_code).to eq(200)
+          end
+        end
+      end
     end
   end
 
@@ -84,6 +105,24 @@ Spectator.describe StreamingController do
       it "returns 400 if the id is not a number" do
         get "/stream/objects/foobar/thread"
         expect(response.status_code).to eq(400)
+      end
+
+      context "given an object" do
+        let_create!(:object)
+
+        it "succeeds" do
+          head "/stream/objects/#{object.id}/thread"
+          expect(response.status_code).to eq(200)
+        end
+
+        context "that is deleted" do
+          before_each { object.delete! }
+
+          it "succeeds" do
+            head "/stream/objects/#{object.id}/thread"
+            expect(response.status_code).to eq(200)
+          end
+        end
       end
     end
   end

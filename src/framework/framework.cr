@@ -233,6 +233,9 @@ module Ktistec
 
       Kemal.config.app_name = "Ktistec"
 
+      # `Ktistec::Limits` enforces the request body limits. set Kemal's limit far above that.
+      Kemal.config.max_request_body_size = 1 << 30
+
       # work around Kemal's handling of the command line when running specs...
       argv = (Kemal.config.env == "test") ? typeof(ARGV).new : ARGV
       Kemal.run(argv, trap_signal: false)

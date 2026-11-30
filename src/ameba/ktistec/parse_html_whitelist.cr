@@ -1,4 +1,5 @@
 require "ameba"
+require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Restricts `parse_html` calls to a whitelist of files.

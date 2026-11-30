@@ -96,8 +96,8 @@ class SettingsController
     files = env.params.files.presence if env.multipart?
     if files
       ["image", "icon"].each do |name|
-        if (upload = files[name]?) && (filename = upload.filename.presence) && upload.tempfile.size > 0
-          result = UploadService.upload(upload.tempfile, filename, env.account.actor.id!)
+        if (upload = files[name]?) && (filename = upload.filename.presence) && upload.size.try(&.positive?)
+          result = upload.open { |file| UploadService.upload(file, filename, env.account.actor.id!) }
           if result.valid?
             params[name] = result.file_path.not_nil!
           else
@@ -138,8 +138,8 @@ class SettingsController
     files = env.params.files.presence if env.multipart?
     if files
       ["image"].each do |name|
-        if (upload = files[name]?) && (filename = upload.filename.presence) && upload.tempfile.size > 0
-          result = UploadService.upload(upload.tempfile, filename, env.account.actor.id!)
+        if (upload = files[name]?) && (filename = upload.filename.presence) && upload.size.try(&.positive?)
+          result = upload.open { |file| UploadService.upload(file, filename, env.account.actor.id!) }
           if result.valid?
             params[name] = result.file_path.not_nil!
           else

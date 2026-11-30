@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | OAuth Clients
 
 h1.ui.header OAuth Clients

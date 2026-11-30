@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Feed: #{feed.name}
 - if contents.empty?
   .ui.basic.very.padded.center.aligned.segment

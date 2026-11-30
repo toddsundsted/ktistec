@@ -1,4 +1,5 @@
 require "ameba"
+require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Prevents pending spec markers in specs.

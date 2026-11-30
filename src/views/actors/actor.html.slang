@@ -1,7 +1,6 @@
 - if !actor.blocked?
-  - content_for "head" do
+  - provide "head" do
     link rel="alternate" type="application/rss+xml" title="#{actor.display_name}: RSS Feed" href=Utils::Paths.actor_rss_feed_path(actor)
-  - content_for "og_metadata" do
     - partial "partials/actor/og_metadata"
   - partial actor_panel_partial(env, actor)
   section.ui.feed data-controller="icon-load-error"

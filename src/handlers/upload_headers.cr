@@ -13,5 +13,5 @@ module Ktistec::Handler
     end
   end
 
-  add_handler Handler::UploadHeaders.new
+  use Handler::UploadHeaders.new
 end

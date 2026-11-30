@@ -13,29 +13,24 @@ require "./helpers/pagination_helpers"
 require "./helpers/theming_helpers"
 
 # Redefine the `render` macros provided by Kemal.
+#
+# NOTE: `content_io` is a magic variable. Both macros declare it, and
+# templates, `partial`, and `provide` write to whatever `content_io` is
+# in scope.
 
 # Render a view with a layout as the superview.
 #
 macro render(content, layout)
-  # Note: `__content_filename__` and `content_io` are magic variables
-  # used by Kemal's implementation of "content_for" and must be in
-  # scope for `yield_content` to work. `content_io` must be a plain
-  # local (assignable), not a `String.build` block parameter — Kemal's
-  # `yield_content` macro reassigns it to capture nested output.
-
-  __content_filename__ = {{content}}
-
-  content_io = IO::Memory.new
+  content_io = Ktistec::ViewHelper::PageIO.new
   Ktistec::ViewHelper.embed {{content}}, content_io
-  %content = content_io.to_s
 
   {% layout = "_layout_#{layout.gsub(%r[\/|\.], "_").id}" %}
+
   Ktistec::ViewHelper.{{layout.id}}(
     env,
-    yield_content("title"),
-    yield_content("og_metadata"),
-    yield_content("head"),
-    %content
+    content_io.title,
+    content_io.head,
+    content_io.to_s
   )
 end
 
@@ -45,6 +40,23 @@ macro render(content)
   String.build do |content_io|
     Ktistec::ViewHelper.embed {{content}}, content_io
   end
+end
+
+# Provides content for one of the layout's slots: "title" or "head".
+#
+# Content is appended to the named slot. When the view is rendered
+# without a layout, there are no slots and the block is not rendered.
+#
+macro provide(slot, &block)
+  {% unless Ktistec::ViewHelper::PageIO::SLOTS.includes?(slot) %}
+    {% raise "unknown slot #{slot}: must be one of #{Ktistec::ViewHelper::PageIO::SLOTS.join(", ").id}" %}
+  {% end %}
+  if (%page = content_io).is_a?(Ktistec::ViewHelper::PageIO)
+    %page.{{slot.id}} += String.build do |content_io|
+      {{block.body}}
+    end
+  end
+  nil
 end
 
 # Renders a Slang partial into the surrounding `content_io` scope.
@@ -80,6 +92,15 @@ end
 
 module Ktistec::ViewHelper
   include Utils::Paths
+
+  # The output of a view rendered with a layout, plus slots.
+  #
+  class PageIO < IO::Memory
+    SLOTS = %w(title head)
+
+    property title = ""
+    property head = ""
+  end
 
   module ClassMethods
     # Renders an ActivityPub object.
@@ -179,7 +200,7 @@ module Ktistec::ViewHelper
   # response macros, both of which derive the helper name from the
   # layout path.
 
-  def self._layout_src_views_layouts_default_html_ecr(env, title, og_metadata, head, content)
+  def self._layout_src_views_layouts_default_html_ecr(env, title, head, content)
     render "src/views/layouts/default.html.ecr"
   end
 end

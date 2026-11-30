@@ -29,7 +29,7 @@ jobs:
       - name: Install Crystal
         uses: crystal-lang/install-crystal@v1
         with:
-          crystal: 1.19.1
+          crystal: 1.22.3
       - name: Install libraries
         run: sudo apt update && sudo apt install -y lld
       - name: Cache shards
@@ -40,7 +40,7 @@ jobs:
           restore-keys: |
             shards-${{ runner.os }}-
       - name: Install shards
-        run: shards install
+        run: shards install --skip-postinstall --skip-executables
       - name: Generate docs
         run: crystal docs
       - name: Upload pages artifact

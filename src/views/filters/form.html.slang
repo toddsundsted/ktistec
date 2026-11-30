@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   | Filters
 h1 #{term.new_record? ? "Add" : "Edit"} Content Filter Term
 = form_tag(term, filters_path) do

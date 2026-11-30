@@ -1,4 +1,4 @@
-- content_for "title" do
+- provide "title" do
   = title
 - if related.empty? && title == "Followers"
   .ui.basic.very.padded.center.aligned.segment

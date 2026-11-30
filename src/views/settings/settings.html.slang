@@ -1,7 +1,7 @@
-- content_for "head" do
+- provide "head" do
   link rel="stylesheet" href=asset_path("/dist/settings.css")
   script src=asset_path("/dist/settings.bundle.js")
-- content_for "title" do
+- provide "title" do
   | Settings
 - partial actor_panel_partial(env, actor)
 h1 Account Settings

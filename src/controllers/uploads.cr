@@ -19,8 +19,8 @@ class UploadsController
   post "/uploads" do |env|
     result = nil
     env.params.files.each do |_, part|
-      if (filename = part.filename.presence) && part.tempfile.size > 0
-        result = UploadService.upload(part.tempfile, filename, env.account.actor.id!)
+      if (filename = part.filename.presence) && part.size.try(&.positive?)
+        result = part.open { |file| UploadService.upload(file, filename, env.account.actor.id!) }
         break
       end
     end

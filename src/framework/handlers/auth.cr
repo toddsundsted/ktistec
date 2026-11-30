@@ -41,5 +41,5 @@ module Ktistec
     end
   end
 
-  add_handler Auth.new
+  use Auth.new
 end

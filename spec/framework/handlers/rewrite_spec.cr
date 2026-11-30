@@ -13,6 +13,11 @@ class FooBarController
 end
 
 Spectator.describe Ktistec::Rewrite do
+  it "runs after the exceptions handler" do
+    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
+    expect(handlers.index!(Ktistec::Rewrite)).to be > handlers.index!(Ktistec::Exceptions)
+  end
+
   describe "get /@foobar" do
     it "rewrites the request" do
       get "/@foobar"

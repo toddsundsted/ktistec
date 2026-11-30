@@ -25,6 +25,11 @@ end
 Spectator.describe Ktistec::Auth do
   setup_spec
 
+  it "runs after the exceptions handler" do
+    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
+    expect(handlers.index!(Ktistec::Auth)).to be > handlers.index!(Ktistec::Exceptions)
+  end
+
   describe "get /foo/bar/auth" do
     let(payload) { {jti: session.session_key, iat: Time.utc} }
     let(jwt) { Ktistec::JWT.encode(payload) }

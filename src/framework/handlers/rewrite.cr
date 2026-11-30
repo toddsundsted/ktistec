@@ -1,5 +1,7 @@
 require "kemal"
 
+require "./exceptions"
+
 module Ktistec
   # Path rewriting middleware.
   #

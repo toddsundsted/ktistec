@@ -24,6 +24,7 @@ require "kemal"
 
 require "../ext/context"
 require "../controller"
+require "./exceptions"
 
 module Ktistec
   # CSRF preventing middleware.

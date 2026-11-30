@@ -1,6 +1,7 @@
 require "kemal"
 
 require "../controller"
+require "./exceptions"
 
 module Ktistec
   # Request body size limiting middleware.

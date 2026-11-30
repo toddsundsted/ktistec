@@ -1,5 +1,6 @@
 require "kemal"
 
+require "../framework/handlers/exceptions"
 require "../models/relationship/content/canonical"
 
 module Ktistec::Handler

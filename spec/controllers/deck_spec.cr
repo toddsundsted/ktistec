@@ -508,7 +508,20 @@ Spectator.describe DeckController do
       end
 
       context "and the order has already been recorded" do
-        before_each { move(robotics.id, 0) }
+        before_each do
+          move(robotics.id, 0)
+          Global.account.not_nil!.reload!
+        end
+
+        it "returns 302" do
+          move(robotics.id, 0, FORM_HEADERS)
+          expect(response.status_code).to eq(302)
+        end
+
+        it "returns 204" do
+          move(robotics.id, 0, JSON_HEADERS)
+          expect(response.status_code).to eq(204)
+        end
 
         it "leaves it unchanged when the pane is moved to where it already is" do
           expect { move(robotics.id, 0) }.not_to change { account.reload!.feed_order }.from(["robotics", "woodworking"])
@@ -559,6 +572,7 @@ Spectator.describe DeckController do
         it "restores the deck" do
           original = panes
           move(last_shown.id, DeckController::MAX_PANES)
+          Global.account.not_nil!.reload!
           move(first_hidden.id, DeckController::MAX_PANES)
           expect(panes).to eq(original)
         end

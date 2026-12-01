@@ -20,16 +20,6 @@ class Global
   class_property session : Session?
 end
 
-class DummyAuth < Kemal::Handler
-  def call(env)
-    if (session = Global.session) && (account = Global.account)
-      env.session = (session.id.try { |id| Session.find?(id) }) || session
-      env.account = (account.id.try { |id| Account.find?(id) }) || account
-    end
-    call_next(env)
-  end
-end
-
 class DummyCSRF < Kemal::Handler
   def call(env)
     env.session.string("csrf", "CSRF TOKEN")
@@ -63,10 +53,7 @@ def build_main_handler
   main_handler = Kemal.config.handlers.first
   current_handler = main_handler
   Kemal.config.handlers.each do |handler|
-    if handler.is_a?(Ktistec::Auth) && Global.session && Global.account
-      # if we "sign_in" in a context, swap in the dummy handler
-      handler = DummyAuth.new
-    elsif handler.is_a?(Ktistec::CSRF)
+    if handler.is_a?(Ktistec::CSRF)
       handler = DummyCSRF.new
     end
     current_handler.next = handler

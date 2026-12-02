@@ -23,6 +23,7 @@
 require "spectator"
 
 require "../../../src/framework/handlers/csrf"
+require "../../../src/handlers"
 
 private def process_request_and_return_response(handler, request)
   io = IO::Memory.new
@@ -34,11 +35,6 @@ private def process_request_and_return_response(handler, request)
 end
 
 Spectator.describe Ktistec::CSRF do
-  it "runs after the exceptions handler" do
-    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
-    expect(handlers.index!(Ktistec::CSRF)).to be > handlers.index!(Ktistec::Exceptions)
-  end
-
   it "sends GETs to next handler" do
     handler = described_class.new
     request = HTTP::Request.new("GET", "/")

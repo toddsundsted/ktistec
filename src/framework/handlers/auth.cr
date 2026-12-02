@@ -1,7 +1,6 @@
 require "kemal"
 
 require "../controller"
-require "./exceptions"
 
 module Ktistec
   # Authentication middleware.
@@ -48,6 +47,4 @@ module Ktistec
       end
     end
   end
-
-  use Auth.new
 end

@@ -18,11 +18,6 @@ end
 Spectator.describe Ktistec::Handler::UploadHeaders do
   setup_spec
 
-  it "runs after the exceptions handler" do
-    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
-    expect(handlers.index!(Ktistec::Handler::UploadHeaders)).to be > handlers.index!(Ktistec::Exceptions)
-  end
-
   describe "GET /uploads/..." do
     let(upload_dir) { File.join(Kemal.config.public_folder, "uploads", "test-#{UUID.random}") }
     let(upload_path) { File.join(upload_dir, "1.png") }

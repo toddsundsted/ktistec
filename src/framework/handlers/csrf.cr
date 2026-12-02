@@ -24,7 +24,6 @@ require "kemal"
 
 require "../ext/context"
 require "../controller"
-require "./exceptions"
 
 module Ktistec
   # CSRF preventing middleware.
@@ -88,8 +87,4 @@ module Ktistec
     "/oauth/token",
     "/api/*",
   ]
-
-  use CSRF.new(
-    allowed_routes: CSRF_ALLOWED_ROUTES,
-  )
 end

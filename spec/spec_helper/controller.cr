@@ -3,14 +3,7 @@ require "../../src/framework/ext/hash"
 require "../../src/framework/ext/context"
 require "../../src/framework/ext/params"
 
-require "../../src/framework/handlers/exceptions"
-require "../../src/framework/handlers/limits"
-require "../../src/framework/handlers/csrf"
-require "../../src/framework/handlers/method"
-require "../../src/framework/handlers/rewrite"
-require "../../src/handlers/canonical"
-require "../../src/handlers/upload_headers"
-require "../../src/framework/handlers/auth"
+require "../../src/handlers"
 
 require "./base"
 

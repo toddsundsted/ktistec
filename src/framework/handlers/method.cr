@@ -1,7 +1,5 @@
 require "kemal"
 
-require "./exceptions"
-
 module Ktistec
   # HTTP method aliasing.
   #
@@ -23,6 +21,4 @@ module Ktistec
       call_next env
     end
   end
-
-  use Method.new
 end

@@ -1,7 +1,5 @@
 require "kemal"
 
-require "../framework/handlers/exceptions"
-
 module Ktistec::Handler
   # Sets `X-Content-Type-Options: nosniff` on responses for paths
   # under `/uploads/`.
@@ -14,6 +12,4 @@ module Ktistec::Handler
       call_next(env)
     end
   end
-
-  use Handler::UploadHeaders.new
 end

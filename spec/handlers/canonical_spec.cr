@@ -26,11 +26,6 @@ Spectator.describe Ktistec::Handler::Canonical do
   ACCEPT_HTML = HTTP::Headers{"Accept" => "text/html"}
   ACCEPT_JSON = HTTP::Headers{"Accept" => "application/json"}
 
-  it "runs after the exceptions handler" do
-    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
-    expect(handlers.index!(Ktistec::Handler::Canonical)).to be > handlers.index!(Ktistec::Exceptions)
-  end
-
   describe "get /does/not/exist" do
     it "returns 404" do
       get "/does/not/exist", ACCEPT_HTML

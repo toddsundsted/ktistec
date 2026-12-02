@@ -37,6 +37,4 @@ module Ktistec
       end
     end
   end
-
-  use Exceptions.new
 end

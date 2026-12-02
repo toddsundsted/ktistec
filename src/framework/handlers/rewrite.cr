@@ -1,7 +1,5 @@
 require "kemal"
 
-require "./exceptions"
-
 module Ktistec
   # Path rewriting middleware.
   #
@@ -13,6 +11,4 @@ module Ktistec
       call_next(env)
     end
   end
-
-  use Rewrite.new
 end

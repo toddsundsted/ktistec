@@ -1,6 +1,5 @@
 require "kemal"
 
-require "../framework/handlers/exceptions"
 require "../models/relationship/content/canonical"
 
 module Ktistec::Handler
@@ -29,6 +28,4 @@ module Ktistec::Handler
       end
     end
   end
-
-  use Handler::Canonical.new
 end

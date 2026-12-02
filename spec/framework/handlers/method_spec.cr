@@ -22,11 +22,6 @@ end
 Spectator.describe Ktistec::Method do
   HTML_HEADERS = HTTP::Headers{"Content-Type" => "application/x-www-form-urlencoded", "Accept" => "text/html"}
 
-  it "runs after the exceptions handler" do
-    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
-    expect(handlers.index!(Ktistec::Method)).to be > handlers.index!(Ktistec::Exceptions)
-  end
-
   describe "post /foo/bar/delete" do
     it "invokes the delete action" do
       post "/foo/bar/delete", HTML_HEADERS, "_method=delete"

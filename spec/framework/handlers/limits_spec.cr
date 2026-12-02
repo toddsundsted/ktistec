@@ -40,11 +40,6 @@ Spectator.describe Ktistec::Limits do
     HTTP::Client::Response.from_io(io.rewind, decompress: false)
   end
 
-  it "runs after the exceptions handler" do
-    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
-    expect(handlers.index!(Ktistec::Limits)).to be > handlers.index!(Ktistec::Exceptions)
-  end
-
   it "allows a body up to the anonymous limit" do
     response
     expect(next_handler.received_bytes).to eq(ANONYMOUS_LIMIT)

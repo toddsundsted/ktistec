@@ -34,14 +34,7 @@ require "../framework/model/undoable"
 require "../framework/signature/cavage"
 require "../framework/signature/rfc9421"
 
-require "../framework/handlers/exceptions"
-require "../framework/handlers/limits"
-require "../framework/handlers/csrf"
-require "../framework/handlers/method"
-require "../framework/handlers/rewrite"
-require "../handlers/canonical"
-require "../handlers/upload_headers"
-require "../framework/handlers/auth"
+require "../handlers"
 
 require "../models/**"      # ameba:disable Ktistec/NoRequireGlob
 require "../controllers/**" # ameba:disable Ktistec/NoRequireGlob

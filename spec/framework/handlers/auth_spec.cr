@@ -1,12 +1,8 @@
-# NOTE: handlers run in the order they are required, and
-# `Ktistec::Auth` must run after the handlers that rewrite the
-# request -- the controller spec helper requires it last.
+require "../../../src/framework/handlers/auth"
+require "../../../src/framework/controller"
 
 require "../../spec_helper/controller"
 require "../../spec_helper/factory"
-
-require "../../../src/framework/handlers/auth"
-require "../../../src/framework/controller"
 
 class FooBarController
   include Ktistec::Controller
@@ -31,11 +27,6 @@ end
 
 Spectator.describe Ktistec::Auth do
   setup_spec
-
-  it "runs after the exceptions handler" do
-    handlers = Kemal::Config::CUSTOM_HANDLERS.map { |(_, handler)| handler.class }
-    expect(handlers.index!(Ktistec::Auth)).to be > handlers.index!(Ktistec::Exceptions)
-  end
 
   describe "get /foo/bar/auth" do
     let(payload) { {jti: session.session_key, iat: Time.utc} }

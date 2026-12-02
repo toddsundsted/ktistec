@@ -11,6 +11,4 @@ module Ktistec
       call_next(env)
     end
   end
-
-  use Rewrite.new
 end

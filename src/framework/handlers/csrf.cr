@@ -87,8 +87,4 @@ module Ktistec
     "/oauth/token",
     "/api/*",
   ]
-
-  use CSRF.new(
-    allowed_routes: CSRF_ALLOWED_ROUTES,
-  )
 end

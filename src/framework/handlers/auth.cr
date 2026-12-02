@@ -5,6 +5,13 @@ require "../controller"
 module Ktistec
   # Authentication middleware.
   #
+  # Requires an authenticated session for every route not excluded
+  # with `skip_auth`.
+  #
+  # Must run after every handler that rewrites the request's method
+  # or path, so that the request that is authenticated is the request
+  # that is routed.
+  #
   class Auth < Kemal::Handler
     def call(env)
       return call_next(env) unless env.route_lookup.found?
@@ -40,6 +47,4 @@ module Ktistec
       end
     end
   end
-
-  use Auth.new
 end

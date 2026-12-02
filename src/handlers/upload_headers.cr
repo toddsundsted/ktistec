@@ -12,6 +12,4 @@ module Ktistec::Handler
       call_next(env)
     end
   end
-
-  use Handler::UploadHeaders.new
 end

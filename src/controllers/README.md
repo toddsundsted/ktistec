@@ -25,7 +25,7 @@ In Ktistec:
 
 ### How It Works
 
-The `Ktistec::Auth` handler (`src/framework/handlers/auth.cr`) runs before every request:
+The `Ktistec::Auth` handler (`src/framework/handlers/auth.cr`) runs before every route:
 
 1. Checks if `env.session.account?` returns an authenticated account
 2. If authenticated (or route is excluded via `skip_auth`), allows request to proceed

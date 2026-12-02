@@ -21,6 +21,4 @@ module Ktistec
       call_next env
     end
   end
-
-  use Method.new
 end

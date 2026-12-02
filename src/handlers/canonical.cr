@@ -28,6 +28,4 @@ module Ktistec::Handler
       end
     end
   end
-
-  use Handler::Canonical.new
 end

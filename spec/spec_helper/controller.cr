@@ -1,14 +1,9 @@
-require "../../src/framework/handlers/exceptions"
-require "../../src/framework/handlers/auth"
-require "../../src/framework/handlers/limits"
-require "../../src/framework/handlers/csrf"
-require "../../src/framework/handlers/method"
-require "../../src/framework/handlers/rewrite"
 require "../../src/framework/ext/array"
 require "../../src/framework/ext/hash"
 require "../../src/framework/ext/context"
 require "../../src/framework/ext/params"
-require "../../src/handlers/**" # ameba:disable Ktistec/NoRequireGlob
+
+require "../../src/handlers"
 
 require "./base"
 
@@ -18,16 +13,6 @@ class Global
   class_property response : HTTP::Client::Response?
   class_property account : Account?
   class_property session : Session?
-end
-
-class DummyAuth < Kemal::Handler
-  def call(env)
-    if (session = Global.session) && (account = Global.account)
-      env.session = (session.id.try { |id| Session.find?(id) }) || session
-      env.account = (account.id.try { |id| Account.find?(id) }) || account
-    end
-    call_next(env)
-  end
 end
 
 class DummyCSRF < Kemal::Handler
@@ -63,10 +48,7 @@ def build_main_handler
   main_handler = Kemal.config.handlers.first
   current_handler = main_handler
   Kemal.config.handlers.each do |handler|
-    if handler.is_a?(Ktistec::Auth) && Global.session && Global.account
-      # if we "sign_in" in a context, swap in the dummy handler
-      handler = DummyAuth.new
-    elsif handler.is_a?(Ktistec::CSRF)
+    if handler.is_a?(Ktistec::CSRF)
       handler = DummyCSRF.new
     end
     current_handler.next = handler

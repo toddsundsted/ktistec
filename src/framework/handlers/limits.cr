@@ -56,6 +56,4 @@ module Ktistec
       end
     end
   end
-
-  use Limits.new
 end

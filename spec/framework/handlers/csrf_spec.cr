@@ -23,6 +23,7 @@
 require "spectator"
 
 require "../../../src/framework/handlers/csrf"
+require "../../../src/handlers"
 
 private def process_request_and_return_response(handler, request)
   io = IO::Memory.new

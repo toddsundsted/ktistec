@@ -15,6 +15,9 @@ class FooBarController
   get "/foo/bar/secret/:segment" do |env|
     env.params.url["segment"]
   end
+
+  get "/foo/bar/canonical/protected" do
+  end
 end
 
 Spectator.describe Ktistec::Handler::Canonical do
@@ -40,7 +43,9 @@ Spectator.describe Ktistec::Handler::Canonical do
     end
 
     context "given a canonical mapping" do
-      let_create!(:canonical_relationship, from_iri: "/does/not/exist", to_iri: "/foo/bar/secret")
+      let(target) { "/foo/bar/secret" }
+
+      let_create!(:canonical_relationship, from_iri: "/does/not/exist", to_iri: target)
 
       it "returns 200" do
         get "/does/not/exist", ACCEPT_HTML
@@ -91,6 +96,15 @@ Spectator.describe Ktistec::Handler::Canonical do
         it "returns 301" do
           head "/foo/bar/secret", ACCEPT_HTML
           expect(response.status_code).to eq(301)
+        end
+      end
+
+      context "and a route that requires authentication" do
+        let(target) { "/foo/bar/canonical/protected" }
+
+        it "returns 401" do
+          get "/does/not/exist", ACCEPT_HTML
+          expect(response.status_code).to eq(401)
         end
       end
     end

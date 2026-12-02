@@ -1,14 +1,16 @@
-require "../../src/framework/handlers/exceptions"
-require "../../src/framework/handlers/auth"
-require "../../src/framework/handlers/limits"
-require "../../src/framework/handlers/csrf"
-require "../../src/framework/handlers/method"
-require "../../src/framework/handlers/rewrite"
 require "../../src/framework/ext/array"
 require "../../src/framework/ext/hash"
 require "../../src/framework/ext/context"
 require "../../src/framework/ext/params"
-require "../../src/handlers/**" # ameba:disable Ktistec/NoRequireGlob
+
+require "../../src/framework/handlers/exceptions"
+require "../../src/framework/handlers/limits"
+require "../../src/framework/handlers/csrf"
+require "../../src/framework/handlers/method"
+require "../../src/framework/handlers/rewrite"
+require "../../src/handlers/canonical"
+require "../../src/handlers/upload_headers"
+require "../../src/framework/handlers/auth"
 
 require "./base"
 

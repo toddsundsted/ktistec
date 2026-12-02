@@ -1,8 +1,12 @@
-require "../../../src/framework/handlers/auth"
-require "../../../src/framework/controller"
+# NOTE: handlers run in the order they are required, and
+# `Ktistec::Auth` must run after the handlers that rewrite the
+# request -- the controller spec helper requires it last.
 
 require "../../spec_helper/controller"
 require "../../spec_helper/factory"
+
+require "../../../src/framework/handlers/auth"
+require "../../../src/framework/controller"
 
 class FooBarController
   include Ktistec::Controller
@@ -19,6 +23,9 @@ class FooBarController
 
   get "/foo/bar/skip" do |env|
     {account: env.account?, session: env.session?}.to_json
+  end
+
+  delete "/foo/bar/auth/delete-only" do
   end
 end
 
@@ -173,6 +180,17 @@ Spectator.describe Ktistec::Auth do
         get "/foo/bar/skip", HTTP::Headers{"Accept" => "application/json", "Authorization" => "Bearer #{access_token.token}"}
         expect(response.status_code).to eq(200)
         expect(JSON.parse(response.body).dig("account", "id")).to eq(account.id)
+      end
+    end
+  end
+
+  describe "post /foo/bar/auth/delete-only" do
+    pre_condition { expect(Kemal::RouteHandler::INSTANCE.lookup_route("POST", "/foo/bar/auth/delete-only").found?).to be_false }
+
+    context "given a body that overrides the method" do
+      it "fails to authenticate" do
+        post "/foo/bar/auth/delete-only", HTTP::Headers{"Content-Type" => "application/x-www-form-urlencoded", "Accept" => "application/json"}, "_method=delete"
+        expect(response.status_code).to eq(401)
       end
     end
   end

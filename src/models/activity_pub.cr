@@ -25,6 +25,8 @@ module ActivityPub
     else
       clazz.new(attrs)
     end
+  rescue err : Ktistec::Model::TypeError
+    raise Ktistec::JSON_LD::Error.new(err.message)
   end
 
   # Returns the string value of the JSON-LD keyword `key`, if present.

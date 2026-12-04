@@ -93,7 +93,7 @@ class InteractionsController
             Ktistec::Model::Linked.check_origin!(instance.iri, response.final_url)
             instance
           end
-        rescue Ktistec::JSON_LD::MismatchedIRI
+        rescue Ktistec::JSON_LD::Error
           nil
         end
       end

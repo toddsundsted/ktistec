@@ -418,6 +418,17 @@ Spectator.describe InteractionsController do
           end
         end
       end
+
+      context "given a document that can't be instantiated" do
+        before_each do
+          HTTP::Client.objects["https://remote/foobar"] = %Q|{"@id":"https://remote/foobar","@type":"Create","actor":{"@id":"https://remote/actors/actor","@type":"Note"}}| # not an actor
+        end
+
+        it "returns 400" do
+          get "/authorize-interaction?uri=https%3A%2F%2Fremote%2Ffoobar", HTML_HEADERS
+          expect(response.status_code).to eq(400)
+        end
+      end
     end
   end
 end

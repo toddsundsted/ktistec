@@ -580,6 +580,24 @@ Spectator.describe SearchesController do
           expect(JSON.parse(response.body).as_h["msg"]).to match(/Unexpected char/)
         end
       end
+
+      context "given a document that can't be instantiated" do
+        before_each do
+          HTTP::Client.objects["https://remote/foobar"] = %Q|{"@id":"https://remote/foobar","@type":"Create","actor":{"@id":"https://remote/actors/actor","@type":"Note"}}| # not an actor
+        end
+
+        it "returns 400" do
+          get "/search?query=https://remote/foobar", HTML_HEADERS
+          expect(response.status_code).to eq(400)
+          expect(XML.parse_html(response.body).xpath_nodes("//div[contains(@class,'error message')]").first).to match(/is not a ActivityPub::Actor/)
+        end
+
+        it "returns 400" do
+          get "/search?query=https://remote/foobar", JSON_HEADERS
+          expect(response.status_code).to eq(400)
+          expect(JSON.parse(response.body).as_h["msg"]).to match(/is not a ActivityPub::Actor/)
+        end
+      end
     end
   end
 end

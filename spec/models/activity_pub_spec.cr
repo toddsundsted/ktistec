@@ -35,6 +35,22 @@ Spectator.describe ActivityPub do
       expect { described_class.from_json_ld(%q[{"@type":"Note","@id":123}]) }.to raise_error(Ktistec::JSON_LD::Error)
     end
 
+    context "given an embedded node of the wrong type" do
+      let(json) { %q|{"@context":"https://www.w3.org/ns/activitystreams","id":"https://remote/activity","type":"Create","actor":{"id":"https://remote/note","type":"Note"}}| } # not an actor
+
+      it "raises an error" do
+        expect { described_class.from_json_ld(json) }.to raise_error(Ktistec::JSON_LD::Error)
+      end
+
+      context "and the activity is already saved" do
+        let_create!(:create, iri: "https://remote/activity")
+
+        it "raises an error" do
+          expect { described_class.from_json_ld(json) }.to raise_error(Ktistec::JSON_LD::Error)
+        end
+      end
+    end
+
     it "instantiates the correct subclass" do
       expect(described_class.from_json_ld(%q[{"@type":"Person"}])).to be_a(ActivityPub::Actor::Person)
       expect(described_class.from_json_ld(%q[{"@type":"Note"}])).to be_a(ActivityPub::Object::Note)

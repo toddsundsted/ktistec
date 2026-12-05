@@ -1,6 +1,7 @@
 require "../../../../src/models/relationship/content/canonical"
 
 require "../../../spec_helper/base"
+require "../../../spec_helper/factory"
 
 Spectator.describe Relationship::Content::Canonical do
   setup_spec
@@ -68,6 +69,15 @@ Spectator.describe Relationship::Content::Canonical do
     it "successfully validates instance" do
       new_relationship = described_class.new(**options)
       expect(new_relationship.valid?).to be_true
+    end
+  end
+
+  describe ".mappings" do
+    let_create!(:canonical_relationship, from_iri: "/canonical/iri", to_iri: "/original/iri")
+    let_create!(:relationship)
+
+    it "returns only the canonical relationships" do
+      expect(described_class.mappings).to contain_exactly(canonical_relationship)
     end
   end
 end

@@ -83,7 +83,7 @@ class TableOfContentsController
 
   get "/.table-of-contents" do |env|
     host = Ktistec.host
-    entries = Relationship::Content::Canonical.all.compact_map do |canonical|
+    entries = Relationship::Content::Canonical.mappings.compact_map do |canonical|
       iri = "#{host}#{canonical.to_iri}"
       if (object = ActivityPub::Object.find?(iri)) && object.canonical_path && object.published
         object

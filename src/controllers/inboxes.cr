@@ -670,21 +670,24 @@ class InboxesController
       unless (object = try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, deadline: deadline) })
         bad_request_or_bad_gateway("Object Not Present")
       end
-      unless try_dereference(transient, request_id) { object.attributed_to(fetch_identity, dereference: true, deadline: deadline) }
+      author, _ = find_or_dereference_actor(fetch_identity, object.attributed_to_iri, request_id, transient, deadline, require_key: false)
+      unless author
         bad_request_or_bad_gateway("Object Attribution Not Present")
       end
     when ActivityPub::Activity::Like, ActivityPub::Activity::Dislike
       unless (object = try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, deadline: deadline) })
         bad_request_or_bad_gateway("Object Not Present")
       end
-      unless try_dereference(transient, request_id) { object.attributed_to(fetch_identity, dereference: true, deadline: deadline) }
+      author, _ = find_or_dereference_actor(fetch_identity, object.attributed_to_iri, request_id, transient, deadline, require_key: false)
+      unless author
         bad_request_or_bad_gateway("Object Attribution Not Present")
       end
     when ActivityPub::Activity::Create
       unless (object = try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, ignore_cached: true, deadline: deadline) })
         bad_request_or_bad_gateway("Object Not Present")
       end
-      unless activity.actor == try_dereference(transient, request_id) { object.attributed_to(fetch_identity, dereference: true, deadline: deadline) }
+      author, _ = find_or_dereference_actor(fetch_identity, object.attributed_to_iri, request_id, transient, deadline, require_key: false)
+      unless activity.actor == author
         bad_request_or_bad_gateway("Object Not Attributed To Actor")
       end
       object.attributed_to = activity.actor
@@ -695,10 +698,12 @@ class InboxesController
           reject("Actor Mismatch")
         end
         object.verify_handle!(deadline)
+        object.save
         object.up!
         activity.actor = activity.object = object
       when ActivityPub::Object
-        unless activity.actor == try_dereference(transient, request_id) { object.attributed_to(fetch_identity, dereference: true, deadline: deadline) }
+        author, _ = find_or_dereference_actor(fetch_identity, object.attributed_to_iri, request_id, transient, deadline, require_key: false)
+        unless activity.actor == author
           bad_request_or_bad_gateway("Object Not Attributed To Actor")
         end
         object.attributed_to = activity.actor
@@ -758,7 +763,7 @@ class InboxesController
         reject("Object Type Not Supported")
       end
     when ActivityPub::Activity::Undo
-      unless activity.actor?(fetch_identity, dereference: true, deadline: deadline)
+      unless actor
         reject("Actor Not Present")
       end
       # an undo names a prior activity (as its `object`). if there is
@@ -798,7 +803,7 @@ class InboxesController
         end
         activity.object = object
       else
-        unless activity.actor?(fetch_identity, dereference: true, deadline: deadline)
+        unless actor
           reject("Actor Not Present")
         end
         if (object = ActivityPub::Object.find?(activity.object_iri))

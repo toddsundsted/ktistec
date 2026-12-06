@@ -11,12 +11,16 @@ class InboxesController
     resolve_signer(key_pair, key_id, "spec", Transient.new, deadline)
   end
 
-  def self.object_gone_at_origin?(key_pair, iri, deadline)
-    object_gone_at_origin?(key_pair, iri, Transient.new, deadline)
+  def self.find_or_dereference_actor(key_pair, iri, require_key)
+    find_or_dereference_actor(key_pair, iri, "spec", Transient.new, nil, require_key)
   end
 
   def self.cache_referenced_object(key_pair, iri, deadline)
     cache_referenced_object(key_pair, iri, "spec", Transient.new, deadline)
+  end
+
+  def self.object_gone_at_origin?(key_pair, iri, deadline)
+    object_gone_at_origin?(key_pair, iri, Transient.new, deadline)
   end
 end
 
@@ -48,21 +52,73 @@ Spectator.describe InboxesController do
     end
   end
 
-  describe ".object_gone_at_origin?" do
+  describe ".find_or_dereference_actor" do
     let_create(:actor, named: :other, with_keys: true)
 
-    let(expired) { Time.instant - 1.second }
+    context "given a cached actor" do
+      let_create(:actor, named: :cached)
 
-    let(iri) { "https://remote/objects/object" }
+      before_each { HTTP::Client.actors << cached }
 
-    context "when the time budget is exhausted" do
-      it "makes no request" do
-        expect { described_class.object_gone_at_origin?(other, iri, expired) }
-          .not_to change { HTTP::Client.requests.size }
+      it "returns the actor" do
+        actor, _ = described_class.find_or_dereference_actor(other, cached.iri, require_key: false)
+        expect(actor).to eq(cached)
       end
 
-      it "does not report the object gone" do
-        expect(described_class.object_gone_at_origin?(other, iri, expired)).to be_false
+      it "does not fetch the actor" do
+        described_class.find_or_dereference_actor(other, cached.iri, require_key: false)
+        expect(HTTP::Client.requests).not_to have("GET #{cached.iri}")
+      end
+
+      context "without a key" do
+        pre_condition { expect(cached.pem_public_key).to be_nil }
+
+        it "fetches the actor" do
+          described_class.find_or_dereference_actor(other, cached.iri, require_key: true)
+          expect(HTTP::Client.requests).to have("GET #{cached.iri}")
+        end
+      end
+    end
+
+    context "given an uncached actor" do
+      let_build(:actor, named: :uncached)
+
+      before_each { HTTP::Client.actors << uncached }
+
+      it "fetches the actor" do
+        described_class.find_or_dereference_actor(other, uncached.iri, require_key: false)
+        expect(HTTP::Client.requests).to have("GET #{uncached.iri}")
+      end
+
+      it "saves the actor" do
+        expect { described_class.find_or_dereference_actor(other, uncached.iri, require_key: false) }
+          .to change { ActivityPub::Actor.count(iri: uncached.iri) }.by(1)
+      end
+
+      context "that claims a handle" do
+        let(claimed) { "#{uncached.username}@remote" }
+
+        # `uncached` is remote, so our own serializer omits `webfinger`.
+        before_each do
+          doc = JSON.parse(uncached.to_json_ld).as_h
+          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
+          doc["webfinger"] = JSON::Any.new(claimed)
+          HTTP::Client.cache[uncached.iri] = doc.to_json
+        end
+
+        it "stores the handle" do
+          described_class.find_or_dereference_actor(other, uncached.iri, require_key: false)
+          expect(ActivityPub::Actor.find(uncached.iri).verified_handle).to eq(claimed)
+        end
+
+        context "that resolves to another actor" do
+          before_each { Ktistec::WebFinger.resolve(claimed, to: "https://example/actor") }
+
+          it "does not store the handle" do
+            described_class.find_or_dereference_actor(other, uncached.iri, require_key: false)
+            expect(ActivityPub::Actor.find(uncached.iri).verified_handle).to be_nil
+          end
+        end
       end
     end
   end
@@ -78,6 +134,25 @@ Spectator.describe InboxesController do
       it "makes no request" do
         expect { described_class.cache_referenced_object(other, iri, expired) }
           .not_to change { HTTP::Client.requests.size }
+      end
+    end
+  end
+
+  describe ".object_gone_at_origin?" do
+    let_create(:actor, named: :other, with_keys: true)
+
+    let(expired) { Time.instant - 1.second }
+
+    let(iri) { "https://remote/objects/object" }
+
+    context "when the time budget is exhausted" do
+      it "makes no request" do
+        expect { described_class.object_gone_at_origin?(other, iri, expired) }
+          .not_to change { HTTP::Client.requests.size }
+      end
+
+      it "does not report the object gone" do
+        expect(described_class.object_gone_at_origin?(other, iri, expired)).to be_false
       end
     end
   end
@@ -4494,7 +4569,7 @@ Spectator.describe InboxesController do
           end
         end
 
-        context "and the post is announced" do
+        context "and the post arrives in an Announce" do
           let_build(:announce, actor: other, object: note, to: [actor.iri])
 
           let(headers) { Ktistec::Signature.sign(other, "https://test.test/actors/#{actor.username}/inbox", announce.to_json_ld(true), "application/json") }
@@ -4502,6 +4577,17 @@ Spectator.describe InboxesController do
           it "saves the quoted post" do
             expect { post "/actors/#{actor.username}/inbox", headers, announce.to_json_ld(true) }
               .to change { ActivityPub::Object.count(iri: referenced.iri) }.by(1)
+          end
+
+          context "and the post is by the quoted post's author" do
+            before_each { HTTP::Client.objects << note.assign(attributed_to: author) }
+
+            pre_condition { expect(ActivityPub::Actor.find?(author.iri)).to be_nil }
+
+            it "accepts the announce" do
+              post "/actors/#{actor.username}/inbox", headers, announce.to_json_ld(true)
+              expect(response.status_code).to eq(200)
+            end
           end
         end
 

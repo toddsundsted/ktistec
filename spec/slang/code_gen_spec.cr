@@ -387,9 +387,9 @@ Spectator.describe Slang::CodeGen do
     end
 
     it "interpolates inside text" do
-      expect(render_string(<<-SLANG)).to eq("<span>Hello, World!</span>")
+      expect(render_string(<<-'SLANG')).to eq("<span>Hello, World!</span>")
         - name = "World"
-        span Hello, \#{name}!
+        span Hello, #{name}!
         SLANG
     end
 
@@ -419,11 +419,11 @@ Spectator.describe Slang::CodeGen do
     end
 
     it "scans `%(...)`, `%[...]`, `%{...}`, `%<...>` Crystal string literals inside `\#{}` interpolation" do
-      expect(render_string(<<-SLANG)).to eq(%(<span>hello world</span><span>&quot;hello world&quot;</span><span>&quot;hello world&quot;</span><span>&quot;hello world&quot;</span>))
-        span \#{%(hello \#{"world"})}
-        span \#{%["hello \#{"world"}"]}
-        span \#{%{"hello \#{"world"}"}}
-        span \#{%<"hello \#{"world"}">}
+      expect(render_string(<<-'SLANG')).to eq(%(<span>hello world</span><span>&quot;hello world&quot;</span><span>&quot;hello world&quot;</span><span>&quot;hello world&quot;</span>))
+        span #{%(hello #{"world"})}
+        span #{%["hello #{"world"}"]}
+        span #{%{"hello #{"world"}"}}
+        span #{%<"hello #{"world"}">}
         SLANG
     end
 
@@ -438,30 +438,30 @@ Spectator.describe Slang::CodeGen do
     end
 
     it "treats `=EXPR` after interpolation as inline output" do
-      expect(render_string(<<-SLANG)).to eq("<code>x5</code>")
+      expect(render_string(<<-'SLANG')).to eq("<code>x5</code>")
         - var = "x"
-        code \#{var}=5
+        code #{var}=5
         SLANG
     end
 
     it "treats `-EXPR` after interpolation as inline code" do
-      expect(render_string(<<-SLANG)).to eq("<span>my</span>")
+      expect(render_string(<<-'SLANG')).to eq("<span>my</span>")
         - prefix = "my"
-        span \#{prefix}-5
+        span #{prefix}-5
         SLANG
     end
 
     it "preserves literal `=` after interpolation when escaped with `\\=`" do
-      expect(render_string(<<-SLANG)).to eq("<code>x=5</code>")
+      expect(render_string(<<-'SLANG')).to eq("<code>x=5</code>")
         - var = "x"
-        code \#{var}\\=5
+        code #{var}\=5
         SLANG
     end
 
     it "preserves literal `-` after interpolation when escaped with `\\-`" do
-      expect(render_string(<<-SLANG)).to eq("<span>my-5</span>")
+      expect(render_string(<<-'SLANG')).to eq("<span>my-5</span>")
         - prefix = "my"
-        span \#{prefix}\\-5
+        span #{prefix}\-5
         SLANG
     end
   end
@@ -532,9 +532,9 @@ Spectator.describe Slang::CodeGen do
     end
 
     it "emits an interpolated value" do
-      expect(render_string(<<-SLANG)).to eq("<!--note: a -&#45;&gt; b-->")
+      expect(render_string(<<-'SLANG')).to eq("<!--note: a -&#45;&gt; b-->")
         - val = "a --> b"
-        /! note: \#{val}
+        /! note: #{val}
         SLANG
     end
   end

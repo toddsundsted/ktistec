@@ -104,7 +104,7 @@ Spectator.describe Ameba::Rule::Ktistec::NoRedundantFactoryName do
     ), "spec/models/object_spec.cr"
 
     rule.test(source)
-    expect(source.correct?).to be_true
+    expect(source.correct!).to be_true
     expect(source.code).to contain("let_create!(:object, attributed_to: author)")
     expect(source.code).not_to contain("named:")
   end
@@ -117,7 +117,7 @@ Spectator.describe Ameba::Rule::Ktistec::NoRedundantFactoryName do
     ), "spec/models/object_spec.cr"
 
     rule.test(source)
-    expect(source.correct?).to be_true
+    expect(source.correct!).to be_true
     expect(source.code).to contain("let_build(:actor)")
     expect(source.code).not_to contain("named:")
   end
@@ -130,7 +130,7 @@ Spectator.describe Ameba::Rule::Ktistec::NoRedundantFactoryName do
     ), "spec/models/object_spec.cr"
 
     rule.test(source)
-    expect(source.correct?).to be_true
+    expect(source.correct!).to be_true
     expect(source.code).to contain("let_build(actor)")
     expect(source.code).not_to contain("named:")
   end
@@ -143,7 +143,7 @@ Spectator.describe Ameba::Rule::Ktistec::NoRedundantFactoryName do
     ), "spec/models/object_spec.cr"
 
     rule.test(source)
-    expect(source.correct?).to be_true
+    expect(source.correct!).to be_true
     expect(source.code).to contain("let_create!(:object)")
     expect(source.code).not_to contain("named:")
   end
@@ -158,7 +158,7 @@ Spectator.describe Ameba::Rule::Ktistec::NoRedundantFactoryName do
       CRYSTAL
 
     rule.test(source)
-    expect(source.correct?).to be_true
+    expect(source.correct!).to be_true
     expect(source.code).to contain("attributed_to: author)")
     expect(source.code).not_to contain("named:")
   end

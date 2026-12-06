@@ -1,5 +1,4 @@
 require "ameba"
-require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Prevents `eq(true)` and `eq(false)` in spec matchers.

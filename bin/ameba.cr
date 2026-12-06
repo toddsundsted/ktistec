@@ -1,5 +1,4 @@
 require "ameba"
-require "ecr/processor"
 
 require "../src/slang"
 
@@ -19,34 +18,29 @@ require "../src/ameba/ktistec/no_require_glob"
 require "../src/ameba/ktistec/no_raising_json_cast"
 
 # Slang and ECR templates compile to Crystal at build time. Ameba
-# normally only scans `.cr` files. These monkey-patches bridge that:
+# scans `.cr` and `.ecr` files, but not `.slang` files. These
+# monkey-patches bridge that:
 #
 # 1. `Config#sources` is extended to additionally include every .slang
-#    file under `src/views/` (processed through `Slang.process_string`)
-#    and every .ecr file under `src/views/` (processed through
-#    `ECR.process_string`).
+#    file under `src/views/` (processed through `Slang.process_string`).
 #
 # 2. `Rule::Base#excluded?` is extended so that rules opt in to
 #    running on template-derived sources. Only rules that override
 #    `template_aware?` to return `true` see them.
 #
 # 3. `Formatter::Util#affected_code` is extended so that, when an
-#    issue's location filename ends in `.slang` or `.ecr`, the
-#    diagnostic snippet is read from the original template file
-#    rather than from the generated-Crystal `Source#code`.
+#    issue's location filename ends in `.slang`, the diagnostic
+#    snippet is read from the original template file rather than from
+#    the generated-Crystal `Source#code`.
 
 module Ameba
   class Config
     SLANG_GLOBS = ["src/views/**/*.slang"]
-    ECR_GLOBS   = ["src/views/**/*.ecr"]
 
     def sources
       base = previous_def
       SLANG_GLOBS.each do |glob|
         Dir.glob(glob) { |path| inject_template_source(base, path) { ::Slang.process_string(File.read(path), path) } }
-      end
-      ECR_GLOBS.each do |glob|
-        Dir.glob(glob) { |path| inject_template_source(base, path) { ::ECR.process_string(File.read(path), path) } }
       end
       base
     end
@@ -62,11 +56,11 @@ module Ameba
   end
 
   abstract class Rule::Base
-    def excluded?(source)
+    def excluded?(source, root = Dir.current)
       if (source.path.ends_with?(".slang") || source.path.ends_with?(".ecr")) && !template_aware?
         return true
       end
-      previous_def
+      previous_def(source, root)
     end
 
     # Rules that should run on template-derived sources (.slang, .ecr)
@@ -109,7 +103,7 @@ module Ameba::Formatter::Util
     return unless (location = issue.location)
     filename = location.filename.as?(String)
     code =
-      if filename && (filename.ends_with?(".slang") || filename.ends_with?(".ecr")) && File.exists?(filename)
+      if filename && filename.ends_with?(".slang") && File.exists?(filename)
         File.read(filename)
       else
         issue.code

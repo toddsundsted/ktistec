@@ -74,8 +74,8 @@ class Task
           nil
         end
       if instance
-        instance.verify_handle!
-        instance.save.up!
+        instance.save.verify_handle!
+        instance.up!
         sync_featured_collection(instance) if sync_featured_collection
         Ktistec::Topic{"/actor/refresh"}.notify_subscribers(actor.id.to_s)
       else

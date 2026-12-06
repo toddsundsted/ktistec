@@ -254,13 +254,16 @@ module ActivityPub
 
     VALID_HANDLE = /\A[a-zA-Z0-9_.~-]+@[a-zA-Z0-9.-]+\z/
 
+    # Verifies the claimed handle and persists it if it changed.
+    #
     def verify_handle!(deadline : Time::Instant? = nil)
+      raise NilAssertionError.new("#{self.class}: verify_handle! requires a saved actor") if new_record?
       if (claimed = webfinger.presence)
         if claimed.matches?(VALID_HANDLE)
           begin
             href = Ktistec::WebFinger.query("acct:#{claimed}", deadline: deadline).link("self").href
             if href == iri
-              self.verified_handle = claimed
+              update_property(:verified_handle, claimed) unless verified_handle == claimed
             else
               Log.notice { "verify_handle! - #{iri} - claimed #{claimed.inspect} resolved to #{href.inspect}" }
             end

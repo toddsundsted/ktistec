@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "id": "GHSA-hrxw-jjj6-2g2j",
+    "reason": "Needs the SAFE_FOR_TEMPLATES option; Trix never sets it, so the vulnerable path never runs. Trix 2.1.19, the latest, still bundles DOMPurify 3.4.2."
+  }
+]

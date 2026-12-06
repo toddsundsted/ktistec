@@ -2617,10 +2617,18 @@ Spectator.describe ActivityPub::Actor do
   end
 
   describe "#verify_handle!" do
+    context "given an unsaved actor" do
+      let_build(:actor, webfinger: "alice@example.com")
+
+      it "raises an error" do
+        expect { actor.verify_handle! }.to raise_error(NilAssertionError)
+      end
+    end
+
     context "when the claimed handle resolves to the actor" do
       let(claimed) { "alice@example.com" }
 
-      let_build(:actor, iri: "https://activitypub.example.com/users/alice", username: "alice", webfinger: claimed)
+      let_create(:actor, iri: "https://activitypub.example.com/users/alice", username: "alice", webfinger: claimed)
 
       before_each { Ktistec::WebFinger.resolve(claimed, to: actor.iri) }
 
@@ -2628,6 +2636,10 @@ Spectator.describe ActivityPub::Actor do
 
       it "stores the verified handle" do
         expect { actor.verify_handle! }.to change { actor.verified_handle }.from(nil).to(claimed)
+      end
+
+      it "persists the verified handle" do
+        expect { actor.verify_handle! }.to change { actor.reload!.verified_handle }.from(nil).to(claimed)
       end
 
       context "but the claim has embedded whitespace" do
@@ -2648,7 +2660,7 @@ Spectator.describe ActivityPub::Actor do
     end
 
     context "when the claimed handle resolves to a different actor" do
-      let_build(:actor, iri: "https://activitypub.example.com/users/alice", username: "alice", webfinger: "bob@example.com")
+      let_create(:actor, iri: "https://activitypub.example.com/users/alice", username: "alice", webfinger: "bob@example.com")
 
       before_each { Ktistec::WebFinger.resolve("bob@example.com", to: "https://example.com/users/bob") }
 
@@ -2658,7 +2670,7 @@ Spectator.describe ActivityPub::Actor do
     end
 
     context "when the WebFinger lookup fails" do
-      let_build(:actor, iri: "https://remote/foo", username: "foo", webfinger: "xyzzy@no-such-host.example")
+      let_create(:actor, iri: "https://remote/foo", username: "foo", webfinger: "xyzzy@no-such-host.example")
 
       it "does not store a verified handle" do
         expect { actor.verify_handle! }.not_to change { actor.verified_handle }.from(nil)
@@ -2666,7 +2678,7 @@ Spectator.describe ActivityPub::Actor do
     end
 
     context "when the WebFinger record has no self link" do
-      let_build(:actor, iri: "https://remote/foo", username: "foo", webfinger: "xyzzy@example.com")
+      let_create(:actor, iri: "https://remote/foo", username: "foo", webfinger: "xyzzy@example.com")
 
       before_each { Ktistec::WebFinger.resolve("xyzzy@example.com", to: nil) }
 
@@ -2676,7 +2688,7 @@ Spectator.describe ActivityPub::Actor do
     end
 
     context "when no handle is claimed" do
-      let_build(:actor, iri: "https://remote/foo", username: "foo", webfinger: nil)
+      let_create(:actor, iri: "https://remote/foo", username: "foo", webfinger: nil)
 
       it "does not store a verified handle" do
         expect { actor.verify_handle! }.not_to change { actor.verified_handle }.from(nil)

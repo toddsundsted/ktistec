@@ -168,11 +168,9 @@ Spectator.describe "partials" do
     let(count) { 0 }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/tag_page_tag_controls.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/tag_page_tag_controls.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "renders a follow and a fetch button" do
@@ -234,11 +232,9 @@ Spectator.describe "partials" do
     let(follow) { nil }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/thread_page_thread_controls.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/thread_page_thread_controls.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "renders a follow and a fetch button" do
@@ -325,11 +321,9 @@ Spectator.describe "partials" do
     let(env) { make_env("GET", "/actor") }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/actor/og_metadata.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/actor/og_metadata.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "includes profile:username" do
@@ -354,11 +348,9 @@ Spectator.describe "partials" do
     let(env) { make_env("GET", "/actor") }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/actor-panel.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/actor-panel.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "enables icon repair" do
@@ -673,11 +665,9 @@ Spectator.describe "partials" do
     let(env) { make_env("GET", "/actors/foo_bar") }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/actor-card.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/actor-card.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "enables icon repair" do
@@ -1897,11 +1887,9 @@ Spectator.describe "partials" do
     let(env) { make_env("GET", path) }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/header.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/header.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "renders the default navigation items" do

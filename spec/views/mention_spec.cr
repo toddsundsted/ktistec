@@ -25,11 +25,9 @@ Spectator.describe "index.html.slang" do
   end
 
   subject do
-    begin
-      XML.parse_html(Ktistec::ViewHelper.render_index_html_slang(env, mention, collection, follow, count))
-    rescue XML::Error
-      XML.parse_html("<div/>").document
-    end
+    XML.parse_html(Ktistec::ViewHelper.render_index_html_slang(env, mention, collection, follow, count))
+  rescue XML::Error
+    XML.parse_html("<div/>").document
   end
 
   let(account) { register }

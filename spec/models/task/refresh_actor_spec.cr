@@ -120,13 +120,7 @@ Spectator.describe Task::RefreshActor do
     context "when the actor claims a verifiable handle" do
       let(claimed) { "#{actor.username}@remote" }
 
-      # `actor` is remote, so our own serializer omits `webfinger`.
-      before_each do
-        doc = JSON.parse(actor.to_json_ld).as_h
-        doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-        doc["webfinger"] = JSON::Any.new(claimed)
-        HTTP::Client.cache[actor.iri] = doc.to_json
-      end
+      before_each { HTTP::Client.cache[actor.iri] = actor_claiming_handle(actor, claimed).to_json }
 
       it "verifies and stores the handle" do
         expect { subject.perform }

@@ -98,13 +98,7 @@ Spectator.describe InboxesController do
       context "that claims a handle" do
         let(claimed) { "#{uncached.username}@remote" }
 
-        # `uncached` is remote, so our own serializer omits `webfinger`.
-        before_each do
-          doc = JSON.parse(uncached.to_json_ld).as_h
-          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-          doc["webfinger"] = JSON::Any.new(claimed)
-          HTTP::Client.cache[uncached.iri] = doc.to_json
-        end
+        before_each { HTTP::Client.cache[uncached.iri] = actor_claiming_handle(uncached, claimed).to_json }
 
         it "stores the handle" do
           described_class.find_or_dereference_actor(other, uncached.iri, require_key: false)
@@ -656,13 +650,7 @@ Spectator.describe InboxesController do
 
         let(claimed) { "#{other.username}@remote" }
 
-        # `other` is remote, so our own serializer omits `webfinger`.
-        before_each do
-          doc = JSON.parse(other.to_json_ld).as_h
-          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-          doc["webfinger"] = JSON::Any.new(claimed)
-          HTTP::Client.cache[other.iri] = doc.to_json
-        end
+        before_each { HTTP::Client.cache[other.iri] = actor_claiming_handle(other, claimed).to_json }
 
         it "verifies and stores the handle" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
@@ -2261,13 +2249,9 @@ Spectator.describe InboxesController do
       context "and the embedded actor claims a handle" do
         let(claimed) { "#{other.username}@remote" }
 
-        # `other` is remote, so our own serializer omits `webfinger`.
         let(json_ld) do
           doc = JSON.parse(update.to_json_ld(recursive: true)).as_h
-          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-          object = doc["object"].as_h
-          object["webfinger"] = JSON::Any.new(claimed)
-          doc["object"] = JSON::Any.new(object)
+          doc["object"] = actor_claiming_handle(other, claimed)
           doc.to_json
         end
 

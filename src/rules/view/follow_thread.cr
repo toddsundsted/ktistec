@@ -41,6 +41,7 @@ module Rules
             JOIN objects root ON root.iri = f.to_iri
             JOIN objects o    ON o.thread = f.to_iri
                              AND o.attributed_to_iri <> f.from_iri
+                             AND o.special IS NULL
             JOIN actors s     ON s.iri = o.attributed_to_iri
                              AND s.blocked_at IS NULL
            WHERE f.type = '#{FOLLOW}'

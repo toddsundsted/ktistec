@@ -399,7 +399,6 @@ module Ktistec
       format = first
       attempts.times do
         start = Time.instant
-        client = nil
         begin
           uri = URI.parse(url)
           host = uri.host.presence

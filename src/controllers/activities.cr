@@ -14,8 +14,7 @@ class ActivitiesController
     if (activity = ActivityPub::Activity.find?(iri_or_id))
       return activity if activity.visible
       if (account = env.account?)
-        return activity if activity.actor_iri == account.iri
-        return activity if Relationship::Content::Inbox.find?(owner: account.actor, activity: activity)
+        activity if activity.actor_iri == account.iri || Relationship::Content::Inbox.find?(owner: account.actor, activity: activity)
       end
     end
   end

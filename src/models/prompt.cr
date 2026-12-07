@@ -136,12 +136,10 @@ class Prompt
       Dir.glob(File.join(prompts_dir, "*.yml"))
         .sort_by { |f| File.info(f).modification_time }
         .each do |file_path|
-          begin
-            yaml = File.read(file_path)
-            prompts << Prompt.from_yaml(yaml)
-          rescue ex
-            Log.warn { "Failed to load prompt #{file_path}: #{ex.message}" }
-          end
+          yaml = File.read(file_path)
+          prompts << Prompt.from_yaml(yaml)
+        rescue ex
+          Log.warn { "Failed to load prompt #{file_path}: #{ex.message}" }
         end
     end
 

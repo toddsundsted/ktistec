@@ -24,11 +24,9 @@ Spectator.describe "actor" do
     end
 
     subject do
-      begin
-        XML.parse_html(Ktistec::ViewHelper.render_actor_html_slang(env, actor, pinned, objects))
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(Ktistec::ViewHelper.render_actor_html_slang(env, actor, pinned, objects))
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     it "does not render an editor" do
@@ -50,11 +48,9 @@ Spectator.describe "actor" do
     end
 
     subject do
-      begin
-        XML.parse_html(Ktistec::ViewHelper.render_self_html_slang(env, actor, feed, objects))
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(Ktistec::ViewHelper.render_self_html_slang(env, actor, feed, objects))
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     sign_in
@@ -297,11 +293,9 @@ Spectator.describe "actor" do
     end
 
     subject do
-      begin
-        JSON.parse(Ktistec::ViewHelper.render_actor_json_ecr(env, actor))
-      rescue JSON::ParseException
-        JSON.parse("{}")
-      end
+      JSON.parse(Ktistec::ViewHelper.render_actor_json_ecr(env, actor))
+    rescue JSON::ParseException
+      JSON.parse("{}")
     end
 
     it "does not render a shared inbox endpoint" do

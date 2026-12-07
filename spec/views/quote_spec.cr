@@ -10,16 +10,14 @@ Spectator.describe "views/partials/object/content/quote.html.slang" do
   include Ktistec::ViewHelper::ClassMethods
 
   subject do
-    begin
-      quote = self.quote                 # ameba:disable Lint/UselessAssign
-      failed = self.failed               # ameba:disable Lint/UselessAssign
-      error_message = self.error_message # ameba:disable Lint/UselessAssign
-      show_quote = self.show_quote       # ameba:disable Lint/UselessAssign
-      scope = self.scope                 # ameba:disable Lint/UselessAssign
-      XML.parse_html(render "./src/views/partials/object/content/quote.html.slang")
-    rescue XML::Error
-      XML.parse_html("<div/>").document
-    end
+    quote = self.quote                 # ameba:disable Lint/UselessAssign
+    failed = self.failed               # ameba:disable Lint/UselessAssign
+    error_message = self.error_message # ameba:disable Lint/UselessAssign
+    show_quote = self.show_quote       # ameba:disable Lint/UselessAssign
+    scope = self.scope                 # ameba:disable Lint/UselessAssign
+    XML.parse_html(render "./src/views/partials/object/content/quote.html.slang")
+  rescue XML::Error
+    XML.parse_html("<div/>").document
   end
 
   let(account) { register }

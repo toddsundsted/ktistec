@@ -251,7 +251,7 @@ module Ktistec
     # entry containing `addr`, or `nil` if `addr` is not in any
     # registered block.
     #
-    private def classify(addr : Socket::IPAddress) : (V4Block | V6Block)?
+    private def classify(addr : Socket::IPAddress) : V4Block | V6Block | Nil
       case addr.family
       when Socket::Family::INET
         lookup_v4(parse_v4_literal(addr.address))
@@ -399,7 +399,6 @@ module Ktistec
       format = first
       attempts.times do
         start = Time.instant
-        client = nil
         begin
           uri = URI.parse(url)
           host = uri.host.presence

@@ -712,7 +712,7 @@ class InboxesController
       unless actor
         reject("Actor Not Present")
       end
-      unless (object = try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, deadline: deadline) })
+      unless try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, deadline: deadline) }
         bad_request_or_bad_gateway("Object Not Present")
       end
     when ActivityPub::Activity::QuoteRequest

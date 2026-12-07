@@ -153,29 +153,27 @@ class Account
   end
   validates(pinned_collections) do
     pinned_collections.each do |label, path|
-      begin
-        if label.blank?
-          return "label cannot be blank"
-        end
-        normalized_path = URI.parse(path).normalize.path
-        pinned_collections[label] = normalized_path
-        if normalized_path.blank?
-          return "path cannot be blank"
-        elsif !normalized_path.starts_with?("/")
-          return "path must be absolute"
-        end
-        is_hashtag = normalized_path.matches?(/^\/tags\/[^\/]+$/)
-        is_thread = normalized_path.matches?(/^\/remote\/objects\/[^\/]+\/thread$/)
-        is_collection = normalized_path.matches?(/^\/actors\/#{Regex.escape(username)}\/[^\/]+$/)
-        is_feed = normalized_path.matches?(/^\/actors\/#{Regex.escape(username)}\/feeds\/[^\/]+$/)
-        is_label = normalized_path.matches?(/^\/actors\/#{Regex.escape(username)}\/labels\/[^\/]+$/)
-        is_actor = normalized_path.matches?(/^\/remote\/actors\/[^\/]+$/)
-        unless is_hashtag || is_thread || is_collection || is_feed || is_label || is_actor
-          return "path must be a supported collection"
-        end
-      rescue URI::Error
-        return "is not valid"
+      if label.blank?
+        return "label cannot be blank"
       end
+      normalized_path = URI.parse(path).normalize.path
+      pinned_collections[label] = normalized_path
+      if normalized_path.blank?
+        return "path cannot be blank"
+      elsif !normalized_path.starts_with?("/")
+        return "path must be absolute"
+      end
+      is_hashtag = normalized_path.matches?(/^\/tags\/[^\/]+$/)
+      is_thread = normalized_path.matches?(/^\/remote\/objects\/[^\/]+\/thread$/)
+      is_collection = normalized_path.matches?(/^\/actors\/#{Regex.escape(username)}\/[^\/]+$/)
+      is_feed = normalized_path.matches?(/^\/actors\/#{Regex.escape(username)}\/feeds\/[^\/]+$/)
+      is_label = normalized_path.matches?(/^\/actors\/#{Regex.escape(username)}\/labels\/[^\/]+$/)
+      is_actor = normalized_path.matches?(/^\/remote\/actors\/[^\/]+$/)
+      unless is_hashtag || is_thread || is_collection || is_feed || is_label || is_actor
+        return "path must be a supported collection"
+      end
+    rescue URI::Error
+      return "is not valid"
     end
   end
 

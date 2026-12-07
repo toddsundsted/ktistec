@@ -22,11 +22,9 @@ Spectator.describe "notifications partial" do
     let(env) { make_env("GET", "/notifications") }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/actors/notifications.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/actors/notifications.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     let(account) { register }
@@ -282,11 +280,9 @@ Spectator.describe "notifications partial" do
     let(env) { make_env("GET", "/notifications") }
 
     subject do
-      begin
-        JSON.parse(render "./src/views/actors/notifications.json.ecr")
-      rescue JSON::ParseException
-        JSON.parse("{}")
-      end
+      JSON.parse(render "./src/views/actors/notifications.json.ecr")
+    rescue JSON::ParseException
+      JSON.parse("{}")
     end
 
     let(account) { register }

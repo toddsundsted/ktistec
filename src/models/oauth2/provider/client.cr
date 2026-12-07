@@ -86,14 +86,12 @@ module OAuth2
         if redirect_uris.presence
           errors =
             redirect_uris.split.compact_map do |uri|
-              begin
-                parsed_uri = URI.parse(uri)
-                unless parsed_uri.scheme.presence && parsed_uri.host.presence
-                  uri
-                end
-              rescue URI::Error
+              parsed_uri = URI.parse(uri)
+              unless parsed_uri.scheme.presence && parsed_uri.host.presence
                 uri
               end
+            rescue URI::Error
+              uri
             end
           "invalid URIs: #{errors.join(", ")}" if errors.presence
         else

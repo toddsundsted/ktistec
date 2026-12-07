@@ -23,11 +23,9 @@ Spectator.describe "feed" do
     end
 
     subject do
-      begin
-        XML.parse_html(Ktistec::ViewHelper._view_src_views_feeds_show_html_slang(env, feed, contents))
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(Ktistec::ViewHelper._view_src_views_feeds_show_html_slang(env, feed, contents))
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     sign_in(as: account.username)

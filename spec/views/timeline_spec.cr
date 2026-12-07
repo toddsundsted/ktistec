@@ -20,11 +20,9 @@ Spectator.describe "timeline partial" do
     let(env) { make_env("GET", "/timeline") }
 
     subject do
-      begin
-        XML.parse_html(Ktistec::ViewHelper.render_timeline_html_slang(env, actor, timeline))
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(Ktistec::ViewHelper.render_timeline_html_slang(env, actor, timeline))
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     let(account) { register }
@@ -53,11 +51,9 @@ Spectator.describe "timeline partial" do
     let(env) { make_env("GET", "/timeline") }
 
     subject do
-      begin
-        JSON.parse(Ktistec::ViewHelper.render_timeline_json_ecr(env, actor, timeline))
-      rescue JSON::ParseException
-        JSON.parse("{}")
-      end
+      JSON.parse(Ktistec::ViewHelper.render_timeline_json_ecr(env, actor, timeline))
+    rescue JSON::ParseException
+      JSON.parse("{}")
     end
 
     let(account) { register }

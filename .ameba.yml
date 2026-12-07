@@ -88,3 +88,8 @@ Style/MultilineStringLiteral:
   Excluded:
   - spec/**/*
   Enabled: true
+
+Style/VerboseNilType:
+  Description: Enforces consistent naming of `Nil` in type unions
+  OnlyTwoElementUnions: true
+  Enabled: true

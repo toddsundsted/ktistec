@@ -177,6 +177,26 @@ Spectator.describe Ktistec::Model do
     it "raises an error if column doesn't exist" do
       expect { QueryModel.conditions(xyz: 123) }.to raise_error(Ktistec::Model::ColumnError)
     end
+
+    it "excludes nothing" do
+      expect(QueryModel.conditions).to eq("1")
+    end
+
+    it "excludes deleted instances" do
+      expect(FooBarModel.conditions).to contain(%Q|"deleted_at" IS NULL|)
+    end
+
+    it "includes deleted instances if explicitly specified" do
+      expect(FooBarModel.conditions(include_deleted: true)).not_to contain(%Q|"deleted_at" IS NULL|)
+    end
+
+    it "excludes undone instances" do
+      expect(FooBarModel.conditions).to contain(%Q|"undone_at" IS NULL|)
+    end
+
+    it "includes undone instances if explicitly specified" do
+      expect(FooBarModel.conditions(include_undone: true)).not_to contain(%Q|"undone_at" IS NULL|)
+    end
   end
 
   describe ".all_subtypes" do

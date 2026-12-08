@@ -80,6 +80,11 @@ module Ktistec
     annotation Persistent
     end
 
+    # Marks properties that exclude instances by default.
+    #
+    annotation Excludable
+    end
+
     # Table name.
     #
     # Overrides the name derived from the class name.
@@ -169,11 +174,8 @@ module Ktistec
               end
               c
             end
-          {% if @type < Deletable %}
-            conditions << %Q|"deleted_at" IS NULL| unless include_deleted
-          {% end %}
-          {% if @type < Undoable %}
-            conditions << %Q|"undone_at" IS NULL| unless include_undone
+          {% for v in @type.instance_vars.select(&.annotation(Excludable)) %}
+            conditions << %Q|"{{v}}" IS NULL| unless include_{{v.stringify.gsub(/_at$/, "").id}}
           {% end %}
           # by convention, a class that inherits directly from
           # `Reference` is the *base class* of a class hierarchy.

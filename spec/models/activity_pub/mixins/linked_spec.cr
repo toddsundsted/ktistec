@@ -796,6 +796,20 @@ Spectator.describe Ktistec::Model::Linked do
           expect(HTTP::Client.last?).to be_nil
         end
       end
+
+      context "when object is undone" do
+        before_each { object.undo! }
+
+        it "does not return and does not fetch the object" do
+          expect(subject.dereference?(key_pair, object.iri, include_undone: false)).to be_nil
+          expect(HTTP::Client.last?).to be_nil
+        end
+
+        it "returns but does not fetch the object" do
+          expect(subject.dereference?(key_pair, object.iri, include_undone: true)).not_to be_nil
+          expect(HTTP::Client.last?).to be_nil
+        end
+      end
     end
 
     context "when linked object is remote" do
@@ -1029,6 +1043,20 @@ Spectator.describe Ktistec::Model::Linked do
 
         it "returns but does not fetch the object" do
           expect(subject.dereference(key_pair, object.iri, include_deleted: true, deadline: nil)).not_to be_nil
+          expect(HTTP::Client.last?).to be_nil
+        end
+      end
+
+      context "when object is undone" do
+        before_each { object.undo! }
+
+        it "does not fetch the object and raises an error" do
+          expect { subject.dereference(key_pair, object.iri, include_undone: false, deadline: nil) }.to raise_error(Ktistec::Model::NotFound)
+          expect(HTTP::Client.last?).to be_nil
+        end
+
+        it "returns but does not fetch the object" do
+          expect(subject.dereference(key_pair, object.iri, include_undone: true, deadline: nil)).not_to be_nil
           expect(HTTP::Client.last?).to be_nil
         end
       end

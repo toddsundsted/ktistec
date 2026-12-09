@@ -92,20 +92,20 @@ module Ktistec
           end
         end
 
-        def self.find(_iri iri : String?, include_deleted : Bool = false, include_undone : Bool = false)
-          find(iri: iri, include_deleted: include_deleted, include_undone: include_undone)
+        def self.find(_iri iri : String?, **toggles)
+          find(**::Ktistec::Model.only_toggles(**toggles), iri: iri)
         end
 
-        def self.find?(_iri iri : String?, include_deleted : Bool = false, include_undone : Bool = false)
-          find?(iri: iri, include_deleted: include_deleted, include_undone: include_undone)
+        def self.find?(_iri iri : String?, **toggles)
+          find?(**::Ktistec::Model.only_toggles(**toggles), iri: iri)
         end
 
         # find local objects if even `ignore_cached` is `true`,
         # because they *do* exist and returning `nil` implies they do
         # not.
 
-        def self.dereference?(key_pair, iri, *, ignore_cached = false, include_deleted = false, deadline : ::Time::Instant? = nil, **options) : self?
-          dereference(key_pair, iri, **options, ignore_cached: ignore_cached, include_deleted: include_deleted, deadline: deadline)
+        def self.dereference?(key_pair, iri, *, ignore_cached = false, deadline : ::Time::Instant? = nil, **toggles) : self?
+          dereference(key_pair, iri, **toggles, ignore_cached: ignore_cached, deadline: deadline)
         rescue ex : ::Ktistec::JSON_LD::MismatchedIRI
           Log.warn { "#{self}.dereference? - #{iri} - #{ex.message}" }
           nil
@@ -120,17 +120,17 @@ module Ktistec
           nil
         end
 
-        def self.dereference(key_pair, iri, *, ignore_cached = false, include_deleted = false, deadline : ::Time::Instant?, **options) : self
-          if ignore_cached || (instance = self.find?(iri, include_deleted: include_deleted)).nil?
+        def self.dereference(key_pair, iri, *, ignore_cached = false, deadline : ::Time::Instant?, **toggles) : self
+          if ignore_cached || (instance = self.find?(iri, **toggles)).nil?
             if ::Ktistec::Model::Linked.local?(iri)
-              instance = self.find(iri, include_deleted: include_deleted)
+              instance = self.find(iri, **toggles)
             elsif iri.includes?("#")
               raise ::Ktistec::Model::Linked::FragmentIRI.new("URL with fragment is not dereferenceable")
             else
               headers = HTTP::Headers{"Accept" => Ktistec::Constants::ACCEPT_HEADER}
               Ktistec::Network.get(key_pair, iri, headers, deadline: deadline) do |response|
                 if Ktistec::Model::Linked.json_response?(response)
-                  instance = self.from_json_ld(response.body, **options)
+                  instance = self.from_json_ld(response.body)
                   if instance
                     unless instance.iri_matches?(iri) || instance.iri_matches?(response.final_url)
                       raise ::Ktistec::JSON_LD::MismatchedIRI.new("IRI mismatch: requested #{iri}, served from #{response.final_url}, got #{instance.iri}")
@@ -162,8 +162,8 @@ module Ktistec
                   {% foreign_key = method.body[2].id %}
                   {% clazz = method.body[3].id %}
                   class ::{{type}}
-                    def {{name}}?(key_pair, *, dereference = false, ignore_cached = false, ignore_changed = false, include_deleted = false, include_undone = false, deadline : ::Time::Instant? = nil, **options)
-                      self.{{name}}(key_pair, **options, dereference: dereference, ignore_cached: ignore_cached, ignore_changed: ignore_changed, include_deleted: include_deleted, include_undone: include_undone, deadline: deadline)
+                    def {{name}}?(key_pair, *, dereference = false, ignore_cached = false, ignore_changed = false, deadline : ::Time::Instant? = nil, **toggles)
+                      self.{{name}}(key_pair, **toggles, dereference: dereference, ignore_cached: ignore_cached, ignore_changed: ignore_changed, deadline: deadline)
                     rescue ex : ::Ktistec::JSON_LD::MismatchedIRI
                       Log.warn { "#{self.class}##{{{name.stringify}}}? - #{self.{{foreign_key}}} - #{ex.message}" }
                       nil
@@ -178,19 +178,19 @@ module Ktistec
                       nil
                     end
 
-                    def {{name}}(key_pair, *, dereference = false, ignore_cached = false, ignore_changed = false, include_deleted = false, include_undone = false, deadline : ::Time::Instant?, **options)
+                    def {{name}}(key_pair, *, dereference = false, ignore_cached = false, ignore_changed = false, deadline : ::Time::Instant?, **toggles)
                       if dereference && ({{foreign_key}} = self.{{foreign_key}})
-                        if ignore_changed || ({{name}}_ = self.{{name}}?(include_deleted: include_deleted, include_undone: include_undone)).nil? || (ignore_cached && !{{name}}_.changed?)
+                        if ignore_changed || ({{name}}_ = self.{{name}}?(**toggles)).nil? || (ignore_cached && !{{name}}_.changed?)
                           if ::Ktistec::Model::Linked.local?({{foreign_key}})
-                            {{name}}_ = self.{{name}}(include_deleted: include_deleted, include_undone: include_undone)
+                            {{name}}_ = self.{{name}}(**toggles)
                           elsif {{foreign_key}}.includes?("#")
-                            {{name}}_ = self.{{name}}?(include_deleted: include_deleted, include_undone: include_undone) ||
+                            {{name}}_ = self.{{name}}?(**toggles) ||
                               raise ::Ktistec::Model::Linked::FragmentIRI.new("URL with fragment is not dereferenceable")
                           else
                             headers = HTTP::Headers{"Accept" => Ktistec::Constants::ACCEPT_HEADER}
                             Ktistec::Network.get(key_pair, {{foreign_key}}, headers, deadline: deadline) do |response|
                               if Ktistec::Model::Linked.json_response?(response)
-                                instance = ActivityPub.from_json_ld(response.body, **options)
+                                instance = ActivityPub.from_json_ld(response.body)
                                 {{name}}_ = instance.as?({{clazz}}) || raise ::Ktistec::JSON_LD::Error.new("#{instance.class} is not a #{{{clazz}}}")
                                 if {{name}}_
                                   unless {{name}}_.iri_matches?({{foreign_key}}) || {{name}}_.iri_matches?(response.final_url)
@@ -209,10 +209,10 @@ module Ktistec
                             end
                           end
                         else
-                          {{name}}_ = self.{{name}}(include_deleted: include_deleted, include_undone: include_undone)
+                          {{name}}_ = self.{{name}}(**toggles)
                         end
                       else
-                        {{name}}_ = self.{{name}}(include_deleted: include_deleted, include_undone: include_undone)
+                        {{name}}_ = self.{{name}}(**toggles)
                       end
                       {{name}}_ || raise ::Ktistec::Model::NotFound.new("#{self.class} {{name}} #{self.{{foreign_key}}}: not found")
                     end

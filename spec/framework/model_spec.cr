@@ -107,6 +107,14 @@ class QueryModel
   end
 end
 
+class ToggleModel
+  include Ktistec::Model
+
+  @[Persistent]
+  @[Excludable]
+  property xyz_at : Time?
+end
+
 abstract class AbstractModel
   include Ktistec::Model
 
@@ -171,11 +179,19 @@ Spectator.describe Ktistec::Model do
     it "raises an error if column doesn't exist" do
       expect { QueryModel.values(xyz: 123) }.to raise_error(Ktistec::Model::ColumnError)
     end
+
+    it "does not treat toggles as columns" do
+      expect(QueryModel.values(include_xyz: true)).to be_empty
+    end
   end
 
   describe ".conditions" do
     it "raises an error if column doesn't exist" do
       expect { QueryModel.conditions(xyz: 123) }.to raise_error(Ktistec::Model::ColumnError)
+    end
+
+    it "does not treat toggles as columns" do
+      expect(QueryModel.conditions(include_xyz: true)).to eq("1")
     end
 
     it "excludes nothing" do
@@ -190,12 +206,20 @@ Spectator.describe Ktistec::Model do
       expect(FooBarModel.conditions(include_deleted: true)).not_to contain(%Q|"deleted_at" IS NULL|)
     end
 
+    it "excludes deleted instances unless the toggle is `true`" do
+      expect(FooBarModel.conditions(include_deleted: "true")).to contain(%Q|"deleted_at" IS NULL|)
+    end
+
     it "excludes undone instances" do
       expect(FooBarModel.conditions).to contain(%Q|"undone_at" IS NULL|)
     end
 
     it "includes undone instances if explicitly specified" do
       expect(FooBarModel.conditions(include_undone: true)).not_to contain(%Q|"undone_at" IS NULL|)
+    end
+
+    it "excludes undone instances unless the toggle is `true`" do
+      expect(FooBarModel.conditions(include_undone: "true")).to contain(%Q|"undone_at" IS NULL|)
     end
   end
 
@@ -693,6 +717,26 @@ Spectator.describe Ktistec::Model do
     it "returns the count of matching instances" do
       expect(NotNilModel.count({"val" => ""})).to eq(0)
     end
+
+    context "given a deleted instance" do
+      before_each { FooBarModel.new(bar: "Bar").save.delete! }
+
+      it "excludes the deleted instance" do
+        expect(FooBarModel.count(bar: "Bar")).to eq(0)
+      end
+
+      it "excludes the deleted instance" do
+        expect(FooBarModel.count({"bar" => "Bar"})).to eq(0)
+      end
+
+      it "includes the deleted instance" do
+        expect(FooBarModel.count(bar: "Bar", include_deleted: true)).to eq(1)
+      end
+
+      it "includes the deleted instance" do
+        expect(FooBarModel.count({"bar" => "Bar"}, include_deleted: true)).to eq(1)
+      end
+    end
   end
 
   describe ".all" do
@@ -811,6 +855,26 @@ Spectator.describe Ktistec::Model do
 
     it "returns nil" do
       expect { NotNilModel.find?({"val" => "Baz"}) }.to be_nil
+    end
+
+    context "given a deleted instance" do
+      let!(deleted_model) { FooBarModel.new(bar: "Bar").save.delete! }
+
+      it "excludes the deleted instance" do
+        expect(FooBarModel.find?(bar: "Bar")).to be_nil
+      end
+
+      it "excludes the deleted instance" do
+        expect(FooBarModel.find?({"bar" => "Bar"})).to be_nil
+      end
+
+      it "includes the deleted instance" do
+        expect(FooBarModel.find?(bar: "Bar", include_deleted: true)).to eq(deleted_model)
+      end
+
+      it "includes the deleted instance" do
+        expect(FooBarModel.find?({"bar" => "Bar"}, include_deleted: true)).to eq(deleted_model)
+      end
     end
   end
 
@@ -940,6 +1004,26 @@ Spectator.describe Ktistec::Model do
 
       it "returns the saved instances using the association" do
         expect(FooBarModel.where({"not_nil" => not_nil_model})).to eq([foo_bar_model])
+      end
+    end
+
+    context "given a deleted instance" do
+      let!(deleted_model) { FooBarModel.new(bar: "Bar").save.delete! }
+
+      it "excludes the deleted instance" do
+        expect(FooBarModel.where(bar: "Bar")).to be_empty
+      end
+
+      it "excludes the deleted instance" do
+        expect(FooBarModel.where({"bar" => "Bar"})).to be_empty
+      end
+
+      it "includes the deleted instance" do
+        expect(FooBarModel.where(bar: "Bar", include_deleted: true)).to eq([deleted_model])
+      end
+
+      it "includes the deleted instance" do
+        expect(FooBarModel.where({"bar" => "Bar"}, include_deleted: true)).to eq([deleted_model])
       end
     end
   end

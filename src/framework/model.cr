@@ -99,6 +99,17 @@ module Ktistec
     #
     @@table_columns : Array(String)?
 
+    # Returns the toggles.
+    #
+    # Fails to compile if any key is not a toggle (`include_<name>`).
+    #
+    def self.only_toggles(**toggles : **T) forall T
+      {% for key in T.keys %}
+        {% raise "#{key} is not a toggle" unless key.stringify.starts_with?("include_") %}
+      {% end %}
+      toggles
+    end
+
     module ClassMethods
       # Returns the table name.
       #
@@ -135,10 +146,16 @@ module Ktistec
         {% end %}
       end
 
-      def values(options : Hash(String, Any)? = nil, **options_) forall Any
+      def values(options : Hash(String, Any)? = nil, **options_ : **T) forall Any, T
         {% begin %}
           {% vs = @type.instance_vars.select(&.annotation(Persistent)) %}
-          (options || options_).map do |o, v|
+          # skip toggles
+          columns_ = NamedTuple.new(
+            {% for key in T.keys.reject(&.stringify.starts_with?("include_")) %}
+              {{key}}: options_[{{key.symbolize}}],
+            {% end %}
+          )
+          (options || columns_).map do |o, v|
             if o.to_s.in?({{vs.map(&.stringify)}})
               v
             {% ancestors = @type.ancestors << @type %}
@@ -155,11 +172,29 @@ module Ktistec
         {% end %}
       end
 
-      def conditions(*terms, include_deleted : Bool = false, include_undone : Bool = false, options : Hash(String, Any)? = nil, **options_) forall Any
+      def conditions(*terms, options : Hash(String, Any)? = nil, **options_ : **T) forall Any, T
         {% begin %}
           {% vs = @type.instance_vars.select(&.annotation(Persistent)) %}
+          # every toggle must be declared by some model
+          {% toggles = [] of StringLiteral %}
+          {% for includer in Ktistec::Model.includers %}
+            {% for type in [includer] + includer.all_subclasses %}
+              {% for v in type.instance_vars.select(&.annotation(Excludable)) %}
+                {% toggles << "include_" + v.stringify.gsub(/_at$/, "") %}
+              {% end %}
+            {% end %}
+          {% end %}
+          {% for key in T.keys.select(&.stringify.starts_with?("include_")) %}
+            {% raise "#{key} is not a declared toggle" unless toggles.includes?(key.stringify) %}
+          {% end %}
+          # skip toggles
+          columns_ = NamedTuple.new(
+            {% for key in T.keys.reject(&.stringify.starts_with?("include_")) %}
+              {{key}}: options_[{{key.symbolize}}],
+            {% end %}
+          )
           conditions =
-            (options || options_).keys.reduce([] of String) do |c, o|
+            (options || columns_).keys.reduce([] of String) do |c, o|
               if o.to_s.in?({{vs.map(&.stringify)}})
                 c << %Q|"#{o}" = ?|
               {% ancestors = @type.ancestors << @type %}
@@ -175,7 +210,7 @@ module Ktistec
               c
             end
           {% for v in @type.instance_vars.select(&.annotation(Excludable)) %}
-            conditions << %Q|"{{v}}" IS NULL| unless include_{{v.stringify.gsub(/_at$/, "").id}}
+            conditions << %Q|"{{v}}" IS NULL| unless options_[{{("include_" + v.stringify.gsub(/_at$/, "")).id.symbolize}}]? == true
           {% end %}
           # by convention, a class that inherits directly from
           # `Reference` is the *base class* of a class hierarchy.
@@ -207,8 +242,8 @@ module Ktistec
 
       # Returns the count of saved instances.
       #
-      def count(include_deleted : Bool = false, include_undone : Bool = false, **options)
-        query = "SELECT COUNT(id) FROM #{table} WHERE #{conditions(**options, include_deleted: include_deleted, include_undone: include_undone)}"
+      def count(**options)
+        query = "SELECT COUNT(id) FROM #{table} WHERE #{conditions(**options)}"
         args = values(**options)
         Internal.log_query(query, args) do
           Ktistec.database.scalar(query, args: args).as(Int)
@@ -217,8 +252,8 @@ module Ktistec
 
       # Returns the count of saved instances.
       #
-      def count(options : Hash(String, Any), include_deleted : Bool = false, include_undone : Bool = false) forall Any
-        query = "SELECT COUNT(id) FROM #{table} WHERE #{conditions(options: options, include_deleted: include_deleted, include_undone: include_undone)}"
+      def count(options : Hash(String, Any), **toggles) forall Any
+        query = "SELECT COUNT(id) FROM #{table} WHERE #{conditions(**Model.only_toggles(**toggles), options: options)}"
         args = values(options: options)
         Internal.log_query(query, args) do
           Ktistec.database.scalar(query, args: args).as(Int)
@@ -448,16 +483,16 @@ module Ktistec
 
       # Returns all instances.
       #
-      def all(include_deleted : Bool = false, include_undone : Bool = false)
-        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(include_deleted: include_deleted, include_undone: include_undone)}")
+      def all(**toggles)
+        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(**Model.only_toggles(**toggles))}")
       end
 
       # Finds the saved instance.
       #
       # Raises `NotFound` if no such saved instance exists.
       #
-      def find(_id id : Int64?, include_deleted : Bool = false, include_undone : Bool = false)
-        query_one("SELECT #{columns} FROM #{table} WHERE #{conditions(id: id, include_deleted: include_deleted, include_undone: include_undone)}", id)
+      def find(_id id : Int64?, **toggles)
+        query_one("SELECT #{columns} FROM #{table} WHERE #{conditions(**Model.only_toggles(**toggles), id: id)}", id)
       rescue DB::NoResultsError
         raise NotFound.new("#{self} id=#{id}: not found")
       end
@@ -466,8 +501,8 @@ module Ktistec
       #
       # Returns `nil` if no such saved instance exists.
       #
-      def find?(_id id : Int64?, include_deleted : Bool = false, include_undone : Bool = false)
-        find(id, include_deleted: include_deleted, include_undone: include_undone)
+      def find?(_id id : Int64?, **toggles)
+        find(id, **toggles)
       rescue NotFound
       end
 
@@ -475,8 +510,8 @@ module Ktistec
       #
       # Raises `NotFound` if no such saved instance exists.
       #
-      def find(include_deleted : Bool = false, include_undone : Bool = false, **options)
-        query_one("SELECT #{columns} FROM #{table} WHERE #{conditions(**options, include_deleted: include_deleted, include_undone: include_undone)}", args: values(**options))
+      def find(**options)
+        query_one("SELECT #{columns} FROM #{table} WHERE #{conditions(**options)}", args: values(**options))
       rescue DB::NoResultsError
         raise NotFound.new("#{self} options=#{options}: not found")
       end
@@ -485,8 +520,8 @@ module Ktistec
       #
       # Returns `nil` if no such saved instance exists.
       #
-      def find?(include_deleted : Bool = false, include_undone : Bool = false, **options)
-        find(**options, include_deleted: include_deleted, include_undone: include_undone)
+      def find?(**options)
+        find(**options)
       rescue NotFound
       end
 
@@ -494,8 +529,8 @@ module Ktistec
       #
       # Raises `NotFound` if no such saved instance exists.
       #
-      def find(options : Hash(String, Any), include_deleted : Bool = false, include_undone : Bool = false) forall Any
-        query_one("SELECT #{columns} FROM #{table} WHERE #{conditions(options: options, include_deleted: include_deleted, include_undone: include_undone)}", args: values(options: options))
+      def find(options : Hash(String, Any), **toggles) forall Any
+        query_one("SELECT #{columns} FROM #{table} WHERE #{conditions(**Model.only_toggles(**toggles), options: options)}", args: values(options: options))
       rescue DB::NoResultsError
         raise NotFound.new("#{self} options=#{options}: not found")
       end
@@ -504,49 +539,49 @@ module Ktistec
       #
       # Returns `nil` if no such saved instance exists.
       #
-      def find?(options : Hash(String, Any), include_deleted : Bool = false, include_undone : Bool = false) forall Any
-        find(options, include_deleted: include_deleted, include_undone: include_undone)
+      def find?(options : Hash(String, Any), **toggles) forall Any
+        find(options, **toggles)
       rescue NotFound
       end
 
       # Finds an existing instance or instantiates a new instance.
       #
-      def find_or_new(include_deleted : Bool = false, include_undone : Bool = false, **options)
-        find?(**options, include_deleted: include_deleted, include_undone: include_undone) || new(**options)
+      def find_or_new(**options)
+        find?(**options) || new(**options)
       end
 
       # :ditto:
-      def find_or_new(options : Hash(String, Any), include_deleted : Bool = false, include_undone : Bool = false) forall Any
-        find?(options, include_deleted: include_deleted, include_undone: include_undone) || new(options)
+      def find_or_new(options : Hash(String, Any)) forall Any
+        find?(options) || new(options)
       end
 
       # Finds an existing instance, or instantiates and saves a new instance.
       #
-      def find_or_create(include_deleted : Bool = false, include_undone : Bool = false, skip_validation : Bool = false, skip_associated : Bool = false, **options)
-        find?(**options, include_deleted: include_deleted, include_undone: include_undone) || new(**options).save(skip_validation: skip_validation, skip_associated: skip_associated)
+      def find_or_create(skip_validation : Bool = false, skip_associated : Bool = false, **options)
+        find?(**options) || new(**options).save(skip_validation: skip_validation, skip_associated: skip_associated)
       end
 
       # :ditto:
-      def find_or_create(options : Hash(String, Any), include_deleted : Bool = false, include_undone : Bool = false, skip_validation : Bool = false, skip_associated : Bool = false) forall Any
-        find?(options, include_deleted: include_deleted, include_undone: include_undone) || new(options).save(skip_validation: skip_validation, skip_associated: skip_associated)
+      def find_or_create(options : Hash(String, Any), skip_validation : Bool = false, skip_associated : Bool = false) forall Any
+        find?(options) || new(options).save(skip_validation: skip_validation, skip_associated: skip_associated)
       end
 
       # Returns saved instances.
       #
-      def where(include_deleted : Bool = false, include_undone : Bool = false, **options)
-        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(**options, include_deleted: include_deleted, include_undone: include_undone)}", args: values(**options))
+      def where(**options)
+        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(**options)}", args: values(**options))
       end
 
       # Returns saved instances.
       #
-      def where(options : Hash(String, Any), include_deleted : Bool = false, include_undone : Bool = false) forall Any
-        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(options: options, include_deleted: include_deleted, include_undone: include_undone)}", args: values(options: options))
+      def where(options : Hash(String, Any), **toggles) forall Any
+        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(**Model.only_toggles(**toggles), options: options)}", args: values(options: options))
       end
 
       # Returns saved instances.
       #
-      def where(where : String, *arguments, include_deleted : Bool = false, include_undone : Bool = false)
-        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(where, include_deleted: include_deleted, include_undone: include_undone)}", *arguments)
+      def where(where : String, *arguments, **toggles)
+        query_all("SELECT #{columns} FROM #{table} WHERE #{conditions(where, **Model.only_toggles(**toggles))}", *arguments)
       end
 
       # Runs the query.
@@ -886,18 +921,18 @@ module Ktistec
         {% end %}
         {{name.id}}_
       end
-      def {{name.id}}?(include_deleted : Bool = false, include_undone : Bool = false) : {{class_name}}?
+      def {{name.id}}?(**toggles) : {{class_name}}?
         @{{name.id}} ||= begin
           {% for union_type in union_types %}
-            {{union_type}}.find?({{primary_key.id}}: self.{{foreign_key.id}}, include_deleted: include_deleted, include_undone: include_undone) ||
+            {{union_type}}.find?(**::Ktistec::Model.only_toggles(**toggles), {{primary_key.id}}: self.{{foreign_key.id}}) ||
           {% end %}
           nil
         end
       end
-      def {{name.id}}(include_deleted : Bool = false, include_undone : Bool = false) : {{class_name}}
+      def {{name.id}}(**toggles) : {{class_name}}
         @{{name.id}} ||= begin
           {% for union_type in union_types %}
-            {{union_type}}.find?({{primary_key.id}}: self.{{foreign_key.id}}, include_deleted: include_deleted, include_undone: include_undone) ||
+            {{union_type}}.find?(**::Ktistec::Model.only_toggles(**toggles), {{primary_key.id}}: self.{{foreign_key.id}}) ||
           {% end %}
           raise NotFound.new("#{self.class} {{name.id}} {{primary_key.id}}=#{self.{{foreign_key.id}}}: not found")
         end
@@ -933,10 +968,10 @@ module Ktistec
         end
         {{name.id}}_
       end
-      def {{name.id}}(include_deleted : Bool = false, include_undone : Bool = false) : Enumerable({{class_name}})
+      def {{name.id}}(**toggles) : Enumerable({{class_name}})
         {{name.id}} = @{{name.id}}
         if {{name.id}}.nil?
-          @{{name.id}} = {{class_name}}.where({{foreign_key.id}}: self.{{primary_key.id}}, include_deleted: include_deleted, include_undone: include_undone)
+          @{{name.id}} = {{class_name}}.where(**::Ktistec::Model.only_toggles(**toggles), {{foreign_key.id}}: self.{{primary_key.id}})
         end
         @{{name.id}}.not_nil!
       end
@@ -974,11 +1009,11 @@ module Ktistec
         {% end %}
         {{name.id}}_
       end
-      def {{name.id}}?(include_deleted : Bool = false, include_undone : Bool = false) : {{class_name}}?
-        @{{name.id}} ||= {{class_name}}.find?({{foreign_key.id}}: self.{{primary_key.id}}, include_deleted: include_deleted, include_undone: include_undone)
+      def {{name.id}}?(**toggles) : {{class_name}}?
+        @{{name.id}} ||= {{class_name}}.find?(**::Ktistec::Model.only_toggles(**toggles), {{foreign_key.id}}: self.{{primary_key.id}})
       end
-      def {{name.id}}(include_deleted : Bool = false, include_undone : Bool = false) : {{class_name}}
-        @{{name.id}} ||= {{class_name}}.find({{foreign_key.id}}: self.{{primary_key.id}}, include_deleted: include_deleted, include_undone: include_undone)
+      def {{name.id}}(**toggles) : {{class_name}}
+        @{{name.id}} ||= {{class_name}}.find(**::Ktistec::Model.only_toggles(**toggles), {{foreign_key.id}}: self.{{primary_key.id}})
       end
       def _association_{{name.id}}
         {:has_one, {{primary_key.id.symbolize}}, {{foreign_key.id.symbolize}}, {{class_name}}, @{{name.id}}}

@@ -58,6 +58,7 @@ module ActivityPub
     property sensitive : Bool { false }
 
     @[Persistent]
+    @[Excludable]
     property special : String?
 
     @[Persistent]

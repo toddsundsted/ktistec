@@ -18,7 +18,7 @@ module ActivityPub
   # Returns the instance or builds a new one.
   #
   private def self.find_or_build(base : B.class, clazz : C.class, iri, attrs) forall B, C
-    if (found = base.find?(iri, include_deleted: true, include_undone: true))
+    if (found = base.find?(iri, include_deleted: true, include_undone: true, include_special: true))
       return found if found.responds_to?(:deleted?) && found.deleted?
       return found if found.responds_to?(:undone?) && found.undone?
       found.assign(attrs)

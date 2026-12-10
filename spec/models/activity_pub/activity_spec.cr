@@ -200,6 +200,24 @@ Spectator.describe ActivityPub::Activity do
       expect(json["result"].as_s?).to be_truthy
     end
 
+    context "when the object and result are special" do
+      before_each do
+        object.assign(special: "foobar")
+        result.assign(special: "foobar")
+        activity.assign(iri: "https://test.test/activities/foobar").save
+      end
+
+      it "renders object recursively" do
+        json = JSON.parse(activity.reload!.to_json_ld)
+        expect(json["object"].as_h?).to be_truthy
+      end
+
+      it "renders result recursively" do
+        json = JSON.parse(activity.reload!.to_json_ld)
+        expect(json["result"].as_h?).to be_truthy
+      end
+    end
+
     context "when audience is multiple values" do
       before_each { activity.audience = ["audience link 1", "audience link 2"] }
 

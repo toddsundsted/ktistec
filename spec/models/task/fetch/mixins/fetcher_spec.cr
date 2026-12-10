@@ -230,7 +230,7 @@ Spectator.describe Task::Fetch::Fetcher do
 
         it "returns the object" do
           expect(subject.find_or_fetch_object(object.iri, include_blocked: true).last)
-            .to eq(object.class.find(object.iri, true))
+            .to eq(object.class.find(object.iri, include_deleted: true))
         end
 
         it "returns false" do

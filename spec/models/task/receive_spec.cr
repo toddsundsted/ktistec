@@ -145,6 +145,15 @@ Spectator.describe Task::Receive do
             expect { subject.perform }.to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
           end
 
+          context "and the quote authorization is cached" do
+            before_each { quote_authorization.save }
+
+            it "does not dereference the quote authorization" do
+              subject.perform
+              expect(HTTP::Client.requests).not_to have("GET #{authorization_iri}")
+            end
+          end
+
           context "and quote authorization has wrong interacting_object_iri" do
             before_each do
               quote_decision.interacting_object_iri = "https://remote/wrong"

@@ -5,6 +5,7 @@ module Ktistec
     module Deletable
       @[Persistent]
       @[Insignificant]
+      @[Excludable]
       property deleted_at : Time?
 
       def delete!

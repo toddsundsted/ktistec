@@ -182,6 +182,14 @@ Spectator.describe ActivityPub::Object::QuoteAuthorization do
     end
   end
 
+  describe ".find?" do
+    let_create(:quote_authorization)
+
+    it "finds the quote authorization" do
+      expect(described_class.find?(quote_authorization.iri)).to eq(quote_authorization)
+    end
+  end
+
   describe "#before_save" do
     context "when special is not set" do
       let_build(:quote_authorization)

@@ -29,7 +29,7 @@ class Task
     def perform
       actor = subject
       account = Account.find?(iri: actor.iri)
-      if (object = actor.objects.first?)
+      if (object = actor.objects(include_special: true).first?)
         self.next_attempt_at = 30.seconds.from_now
         Log.warn { "Task::Terminate: deleting #{object.iri}" }
         if account && object.published

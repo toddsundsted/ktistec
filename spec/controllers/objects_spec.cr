@@ -6,8 +6,8 @@ require "../spec_helper/network"
 
 # redefine as public for testing
 class ObjectsController
-  def self.get_object(env, iri_or_id)
-    previous_def(env, iri_or_id)
+  def self.get_object(env, iri_or_id, **toggles)
+    previous_def(env, iri_or_id, **toggles)
   end
 
   def self.get_object_editable(env, iri_or_id)
@@ -425,6 +425,20 @@ Spectator.describe ObjectsController do
       it "returns 404" do
         get "/objects/#{reply.uid}"
         expect(response.status_code).to eq(404)
+      end
+    end
+
+    context "given a special object" do
+      before_each { visible.assign(special: "foobar").save }
+
+      it "returns 404" do
+        get "/objects/#{visible.uid}", ACCEPT_HTML
+        expect(response.status_code).to eq(404)
+      end
+
+      it "succeeds" do
+        get "/objects/#{visible.uid}", ACCEPT_JSON
+        expect(response.status_code).to eq(200)
       end
     end
 
@@ -2087,6 +2101,15 @@ Spectator.describe ObjectsController do
           get "/remote/objects/#{quoting_object.id}/fetch/quote-authorization", TURBO_FRAME
           expect(response.status_code).to eq(200)
           expect(response.body).to contain("Failed to fetch authorization.")
+        end
+
+        context "that is cached" do
+          let_create!(:quote_authorization, iri: authorization_iri, attributed_to: quoted_author)
+
+          it "does not fetch the quote authorization" do
+            get "/remote/objects/#{quoting_object.id}/fetch/quote-authorization", TURBO_FRAME
+            expect(HTTP::Client.requests).not_to have("GET #{authorization_iri}")
+          end
         end
 
         context "with invalid interacting object" do

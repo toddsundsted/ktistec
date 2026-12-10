@@ -19,6 +19,10 @@ Spectator.describe Ktistec::Model::Linked do
     @[Persistent]
     property linked_model_iri : String?
 
+    @[Persistent]
+    @[Excludable]
+    property special : String?
+
     belongs_to linked_model, class_name: {{@type}}, foreign_key: linked_model_iri, primary_key: iri
 
     def to_json_ld(**options)
@@ -54,6 +58,7 @@ Spectator.describe Ktistec::Model::Linked do
         id integer PRIMARY KEY AUTOINCREMENT,
         iri varchar(255) NOT NULL,
         linked_model_iri text,
+        special text,
         deleted_at datetime,
         undone_at datetime
       )
@@ -93,6 +98,30 @@ Spectator.describe Ktistec::Model::Linked do
 
     it "must be unique" do
       expect(LinkedModel.new(iri: "http://test.test/linked").valid?).to be_false
+    end
+
+    context "when the existing model is deleted" do
+      before_each { LinkedModel.find("http://test.test/linked").delete! }
+
+      it "must be unique" do
+        expect(LinkedModel.new(iri: "http://test.test/linked").valid?).to be_false
+      end
+    end
+
+    context "when the existing model is undone" do
+      before_each { LinkedModel.find("http://test.test/linked").undo! }
+
+      it "must be unique" do
+        expect(LinkedModel.new(iri: "http://test.test/linked").valid?).to be_false
+      end
+    end
+
+    context "when the existing model is special" do
+      before_each { LinkedModel.find("http://test.test/linked").assign(special: "foobar").save }
+
+      it "must be unique" do
+        expect(LinkedModel.new(iri: "http://test.test/linked").valid?).to be_false
+      end
     end
 
     it "is valid" do

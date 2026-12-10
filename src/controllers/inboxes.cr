@@ -427,7 +427,7 @@ class InboxesController
     if !inner_ld &&
        activity.is_a?(ActivityPub::Activity::Delete) &&
        (object_iri = activity.object_iri) &&
-       ActivityPub::Object.find?(object_iri).nil? &&
+       ActivityPub::Object.find?(object_iri, include_special: true).nil? &&
        ActivityPub::Actor.find?(object_iri).nil?
       Log.trace { "[#{request_id}] delete of unknown target iri=#{object_iri}; accepting without verification" }
       ok
@@ -793,7 +793,7 @@ class InboxesController
       # contents of the payload. also because the original object may
       # be replaced by a tombstone (per the spec).
       if (community = via_community)
-        unless (object = ActivityPub::Object.find?(activity.object_iri, include_deleted: true))
+        unless (object = ActivityPub::Object.find?(activity.object_iri, include_deleted: true, include_special: true))
           reject("Object Not Present")
         end
         unless relay_delete_authorized?(fetch_identity, community, object, transient, deadline)
@@ -804,7 +804,7 @@ class InboxesController
         unless actor
           reject("Actor Not Present")
         end
-        if (object = ActivityPub::Object.find?(activity.object_iri))
+        if (object = ActivityPub::Object.find?(activity.object_iri, include_special: true))
           unless object.attributed_to? == activity.actor
             reject("Object Not Attributed To Actor")
           end

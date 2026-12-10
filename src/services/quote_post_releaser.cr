@@ -21,7 +21,7 @@ module QuotePostReleaser
   ) : Bool
     return false unless (quote_post = quote_request.instrument?)
 
-    unless (quote_authorization = ActivityPub::Object::QuoteAuthorization.dereference?(key_pair, authorization_iri, deadline: deadline))
+    unless (quote_authorization = ActivityPub::Object::QuoteAuthorization.dereference?(key_pair, authorization_iri, deadline: deadline, include_special: true))
       Log.info { "quote post not released: authorization could not be dereferenced: #{quote_post.iri} #{authorization_iri}" }
       return false
     end

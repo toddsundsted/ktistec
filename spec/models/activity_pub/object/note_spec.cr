@@ -177,7 +177,7 @@ Spectator.describe ActivityPub::Object::Note do
 
       it "does not change the recorded option" do
         note.assign(name: "Option B").save
-        expect(ActivityPub::Object.find(note.iri).name).to eq("Option A")
+        expect(ActivityPub::Object.find(note.iri, include_special: true).name).to eq("Option A")
       end
     end
 
@@ -188,7 +188,7 @@ Spectator.describe ActivityPub::Object::Note do
 
       it "does not change the recorded option" do
         note.assign(name: "Option B").save
-        expect(ActivityPub::Object.find(note.iri).name).to eq("Option A")
+        expect(ActivityPub::Object.find(note.iri, include_special: true).name).to eq("Option A")
       end
     end
   end

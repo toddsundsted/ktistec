@@ -58,6 +58,7 @@ module ActivityPub
     property sensitive : Bool { false }
 
     @[Persistent]
+    @[Excludable]
     property special : String?
 
     @[Persistent]
@@ -294,7 +295,7 @@ module ActivityPub
     #
     def quote_approved?(quoted_object : ActivityPub::Object) : Bool
       return true if attributed_to_iri && attributed_to_iri == quoted_object.attributed_to_iri
-      !!quote_authorization?.try(&.valid_for?(self, quoted_object))
+      !!quote_authorization?(include_special: true).try(&.valid_for?(self, quoted_object))
     end
 
     # Returns the thread, updating it if it is not current.

@@ -87,7 +87,7 @@ module Ktistec
             "must be an absolute URI"
           elsif !Ktistec::Util.safe_iri?(iri)
             "has an unsafe URL scheme"
-          elsif (instance = self.class.find?(iri)) && instance.id != self.id
+          elsif (instance = self.class.find?(iri, include_deleted: true, include_undone: true, include_special: true)) && instance.id != self.id
             "must be unique"
           end
         end

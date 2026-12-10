@@ -20,8 +20,8 @@ class ObjectsController
   # Returns the object if the user is authorized to view it, `nil`
   # otherwise.
   #
-  private def self.get_object(env, iri_or_id)
-    if (object = ActivityPub::Object.find?(iri_or_id, include_deleted: true))
+  private def self.get_object(env, iri_or_id, **toggles)
+    if (object = ActivityPub::Object.find?(iri_or_id, **toggles, include_deleted: true))
       if (object.visible && !object.draft?) ||
          ((account = env.account?) &&
          (account.actor == object.attributed_to? || account.actor.in_inbox?(object)))
@@ -84,7 +84,8 @@ class ObjectsController
   end
 
   get "/objects/:id" do |env|
-    unless (object = get_object(env, iri_param(env)))
+    # other servers can fetch special objects (e.g. quote authorizations) as JSON
+    unless (object = get_object(env, iri_param(env), include_special: accepts_json?))
       not_found
     end
 
@@ -346,7 +347,7 @@ class ObjectsController
     error_message = nil
 
     if (quote = object.quote?) && object.attributed_to != quote.attributed_to && object.quote_authorization_iri
-      if (quote_authorization = object.quote_authorization?(env.account.actor, dereference: true))
+      if (quote_authorization = object.quote_authorization?(env.account.actor, dereference: true, include_special: true))
         if quote_authorization.valid_for?(object, quote)
           quote_authorization.save
         else

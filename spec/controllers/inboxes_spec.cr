@@ -3135,6 +3135,15 @@ Spectator.describe InboxesController do
             .to change { note.reload!.deleted_at }
         end
 
+        context "and the object is special" do
+          before_each { note.assign(special: "foobar").save }
+
+          it "marks the object as deleted" do
+            expect { post "/actors/#{actor.username}/inbox", headers, delete.to_json_ld }
+              .to change { ActivityPub::Object.find(note.iri, include_deleted: true, include_special: true).deleted_at }
+          end
+        end
+
         it "does not put the activity in the actor's inbox" do
           post "/actors/#{actor.username}/inbox", headers, delete.to_json_ld
           expect(Relationship::Content::Inbox.count(from_iri: actor.iri)).to eq(0)
@@ -3938,6 +3947,15 @@ Spectator.describe InboxesController do
               .to change { object.reload!.deleted_at }
           end
 
+          context "and the object is special" do
+            before_each { object.assign(special: "foobar").save }
+
+            it "deletes the object" do
+              expect { post "/actors/#{actor.username}/inbox", headers, wrapped_json }
+                .to change { ActivityPub::Object.find(object.iri, include_deleted: true, include_special: true).deleted_at }
+            end
+          end
+
           it "is successful" do
             post "/actors/#{actor.username}/inbox", headers, wrapped_json
             expect(response.status_code).to eq(200)
@@ -4416,7 +4434,7 @@ Spectator.describe InboxesController do
 
         it "does not persist the stamp" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
         end
 
         it "returns 400" do
@@ -4430,7 +4448,7 @@ Spectator.describe InboxesController do
 
         it "does not persist the stamp" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
         end
 
         it "returns 400" do
@@ -4444,7 +4462,7 @@ Spectator.describe InboxesController do
 
         it "does not persist the stamp" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
         end
 
         it "returns 400" do

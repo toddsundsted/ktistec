@@ -57,6 +57,15 @@ Spectator.describe Task::Terminate do
           .to change { ActivityPub::Object.count(attributed_to_iri: actor.iri) }.by(-1)
       end
 
+      context "when the object is special" do
+        before_each { object.assign(special: "foobar").save }
+
+        it "deletes the object" do
+          expect { subject.perform }
+            .to change { ActivityPub::Object.count(attributed_to_iri: actor.iri, include_special: true) }.by(-1)
+        end
+      end
+
       context "when the object is published" do
         before_each { object.assign(published: Time.utc).save }
 

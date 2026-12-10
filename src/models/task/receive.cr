@@ -26,7 +26,7 @@ class Task
             quote.save
           end
           if !object.local? && object.attributed_to != quote.attributed_to
-            if (quote_authorization = object.quote_authorization?(receiver, dereference: true))
+            if (quote_authorization = object.quote_authorization?(receiver, dereference: true, include_special: true))
               if quote_authorization.valid_for?(object, quote)
                 quote_authorization.save
               end

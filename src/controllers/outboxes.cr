@@ -224,7 +224,7 @@ class OutboxesController
       )
     when "Delete"
       if (iri = object_iri)
-        if (object = ActivityPub::Object.find?(iri))
+        if (object = ActivityPub::Object.find?(iri, include_special: true))
           unless object.local?
             bad_request
           end

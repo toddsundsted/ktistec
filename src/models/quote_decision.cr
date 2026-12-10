@@ -12,7 +12,7 @@ class QuoteDecision
   @[Persistent]
   property quote_authorization_iri : String?
   belongs_to quote_authorization, foreign_key: quote_authorization_iri, primary_key: iri, inverse_of: quote_decision
-  validates(quote_authorization) { "must be present" unless quote_authorization?(include_special: true) }
+  validates(quote_authorization) { "must be present" unless quote_authorization? }
 
   @[Persistent]
   property interacting_object_iri : String?

@@ -236,7 +236,7 @@ Spectator.describe InboxActivityProcessor do
 
           it "saves the quote authorization" do
             expect { InboxActivityProcessor.process(account, accept_activity) }
-              .to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+              .to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
           end
 
           it "sets quote_authorization_iri" do
@@ -257,7 +257,7 @@ Spectator.describe InboxActivityProcessor do
 
             it "does not save the quote authorization" do
               expect { InboxActivityProcessor.process(account, accept_activity) }
-                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
 
             it "does not set quote_authorization_iri" do
@@ -279,7 +279,7 @@ Spectator.describe InboxActivityProcessor do
 
             it "does not save the quote authorization" do
               expect { InboxActivityProcessor.process(account, accept_activity) }
-                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
           end
 
@@ -291,7 +291,7 @@ Spectator.describe InboxActivityProcessor do
 
             it "does not save the quote authorization" do
               expect { InboxActivityProcessor.process(account, accept_activity) }
-                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
           end
 
@@ -300,7 +300,7 @@ Spectator.describe InboxActivityProcessor do
 
             it "does not save the quote authorization" do
               expect { InboxActivityProcessor.process(account, accept_activity) }
-                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
 
             it "does not set quote_authorization_iri" do
@@ -323,7 +323,7 @@ Spectator.describe InboxActivityProcessor do
 
             it "does not save the quote authorization" do
               expect { InboxActivityProcessor.process(account, accept_activity) }
-                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
 
             it "does not set quote_authorization_iri" do
@@ -345,7 +345,7 @@ Spectator.describe InboxActivityProcessor do
 
             it "does not save the quote authorization" do
               expect { InboxActivityProcessor.process(account, forged_accept) }
-                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+                .not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
 
             it "does not set quote_authorization_iri" do
@@ -580,7 +580,7 @@ Spectator.describe InboxActivityProcessor do
 
         it "does not create a quote authorization" do
           expect { InboxActivityProcessor.process(account, quote_request_activity) }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
         end
 
         it "does not create a quote decision" do
@@ -638,8 +638,8 @@ Spectator.describe InboxActivityProcessor do
 
         it "creates a quote authorization" do
           expect { InboxActivityProcessor.process(account, quote_request_activity) }
-            .to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }.by(1)
-          authorization = ActivityPub::Object::QuoteAuthorization.all(include_special: true).last
+            .to change { ActivityPub::Object::QuoteAuthorization.count }.by(1)
+          authorization = ActivityPub::Object::QuoteAuthorization.all.last
           expect(authorization.visible).to be_true
         end
 
@@ -696,7 +696,7 @@ Spectator.describe InboxActivityProcessor do
 
           it "reuses the existing quote authorization" do
             expect { InboxActivityProcessor.process(account, quote_request_activity) }
-              .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
+              .not_to change { ActivityPub::Object::QuoteAuthorization.count }
           end
 
           it "creates a new accept activity" do

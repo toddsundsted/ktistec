@@ -142,7 +142,7 @@ Spectator.describe Task::Receive do
           end
 
           it "saves the quote authorization" do
-            expect { subject.perform }.to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+            expect { subject.perform }.to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
           end
 
           context "and the quote authorization is cached" do
@@ -161,7 +161,7 @@ Spectator.describe Task::Receive do
             end
 
             it "does not save the quote authorization" do
-              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
           end
 
@@ -172,7 +172,7 @@ Spectator.describe Task::Receive do
             end
 
             it "does not save the quote authorization" do
-              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
           end
 
@@ -183,7 +183,7 @@ Spectator.describe Task::Receive do
             end
 
             it "does not save the quote authorization" do
-              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
           end
 
@@ -191,7 +191,7 @@ Spectator.describe Task::Receive do
             let(authorization_iri) { "https://elsewhere.example/authorizations/#{random_string}" }
 
             it "does not save the quote authorization" do
-              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
           end
 
@@ -201,7 +201,7 @@ Spectator.describe Task::Receive do
             end
 
             it "does not save the quote authorization" do
-              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri, include_special: true) }
+              expect { subject.perform }.not_to change { ActivityPub::Object::QuoteAuthorization.find?(iri: authorization_iri) }
             end
 
             it "does not fail" do

@@ -347,7 +347,7 @@ class ObjectsController
     error_message = nil
 
     if (quote = object.quote?) && object.attributed_to != quote.attributed_to && object.quote_authorization_iri
-      if (quote_authorization = object.quote_authorization?(env.account.actor, dereference: true, include_special: true))
+      if (quote_authorization = object.quote_authorization?(env.account.actor, dereference: true))
         if quote_authorization.valid_for?(object, quote)
           quote_authorization.save
         else

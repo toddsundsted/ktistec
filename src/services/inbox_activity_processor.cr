@@ -239,7 +239,7 @@ class InboxActivityProcessor
         .first?
 
       if existing
-        authorization = existing.quote_authorization(include_special: true)
+        authorization = existing.quote_authorization
       else
         decision = QuoteDecision.new(
           interaction_target_iri: quoted_post.iri,

@@ -4434,7 +4434,7 @@ Spectator.describe InboxesController do
 
         it "does not persist the stamp" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
         end
 
         it "returns 400" do
@@ -4448,7 +4448,7 @@ Spectator.describe InboxesController do
 
         it "does not persist the stamp" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
         end
 
         it "returns 400" do
@@ -4462,7 +4462,7 @@ Spectator.describe InboxesController do
 
         it "does not persist the stamp" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-            .not_to change { ActivityPub::Object::QuoteAuthorization.count(include_special: true) }
+            .not_to change { ActivityPub::Object::QuoteAuthorization.count }
         end
 
         it "returns 400" do

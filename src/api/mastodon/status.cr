@@ -458,7 +458,7 @@ module API
           if object.quote_approved?(quoted_object)
             quoted_status = from_object(quoted_object, actor: actor, include_quote: false)
             Quote.new(state: "accepted", quoted_status: quoted_status)
-          elsif object.quote_authorization?(include_special: true).try(&.quote_decision?).try(&.decision) == "reject"
+          elsif object.quote_authorization?.try(&.quote_decision?).try(&.decision) == "reject"
             Quote.new(state: "rejected", quoted_status: nil)
           else
             Quote.new(state: "pending", quoted_status: nil)

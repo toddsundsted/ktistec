@@ -2128,7 +2128,7 @@ Spectator.describe ObjectsController do
 
           it "does not save the authorization" do
             expect { get "/remote/objects/#{quoting_object.id}/fetch/quote-authorization", TURBO_FRAME }
-              .not_to change { ActivityPub::Object::QuoteAuthorization.count(iri: authorization_iri, include_special: true) }
+              .not_to change { ActivityPub::Object::QuoteAuthorization.count(iri: authorization_iri) }
           end
         end
 
@@ -2148,7 +2148,7 @@ Spectator.describe ObjectsController do
 
           it "does not save the authorization" do
             expect { get "/remote/objects/#{quoting_object.id}/fetch/quote-authorization", TURBO_FRAME }
-              .not_to change { ActivityPub::Object::QuoteAuthorization.count(iri: authorization_iri, include_special: true) }
+              .not_to change { ActivityPub::Object::QuoteAuthorization.count(iri: authorization_iri) }
           end
         end
 
@@ -2162,7 +2162,7 @@ Spectator.describe ObjectsController do
 
           it "fetches and saves the quote authorization" do
             expect { get "/remote/objects/#{quoting_object.id}/fetch/quote-authorization", TURBO_FRAME }
-              .to change { ActivityPub::Object::QuoteAuthorization.count(iri: authorization_iri, include_special: true) }.by(1)
+              .to change { ActivityPub::Object::QuoteAuthorization.count(iri: authorization_iri) }.by(1)
           end
 
           it "fetches and saves the quote decision" do

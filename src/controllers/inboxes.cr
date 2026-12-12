@@ -246,9 +246,9 @@ class InboxesController
   # Caches the post and its author.
   #
   private def self.cache_referenced_object(key_pair, iri, request_id, transient, deadline)
-    if iri && (object = try_dereference(transient, request_id) { ActivityPub::Object.dereference(key_pair, iri, include_deleted: true, deadline: deadline) })
+    if iri && (object = try_dereference(transient, request_id) { ActivityPub::Object.dereference(key_pair, iri, include_deleted: true, include_special: true, deadline: deadline) })
       if (author_iri = object.attributed_to_iri) && (ActivityPub::Actor.find?(author_iri, include_deleted: true) || dereference_actor(key_pair, author_iri, request_id, transient, deadline))
-        object.save unless ActivityPub::Object.find?(iri, include_deleted: true)
+        object.save unless ActivityPub::Object.find?(iri, include_deleted: true, include_special: true)
       end
     end
   rescue ex : Ktistec::Model::Invalid
@@ -403,7 +403,7 @@ class InboxesController
 
     if inner_ld && activity.is_a?(ActivityPub::Activity::Delete) &&
        (object_iri = activity.object_iri) && Ktistec::Model::Linked.local?(object_iri)
-      if ActivityPub::Object.find?(object_iri, include_deleted: true).try(&.deleted?)
+      if ActivityPub::Object.find?(object_iri, include_deleted: true, include_special: true).try(&.deleted?)
         Log.trace { "[#{request_id}] relayed delete of already deleted local object iri=#{activity.iri} actor=#{activity_actor_iri} object=#{object_iri} relayer=#{outer_actor_iri}" }
       else
         Log.warn { "[#{request_id}] relayed delete of local object iri=#{activity.iri} actor=#{activity_actor_iri} object=#{object_iri} relayer=#{outer_actor_iri}" }

@@ -169,6 +169,15 @@ Spectator.describe Task::Fetch::Fetcher do
           expect(HTTP::Client.requests).not_to have("GET #{object.iri}")
         end
 
+        context "and is special" do
+          before_each { object.assign(special: "foobar").save }
+
+          it "does not fetch the object" do
+            subject.find_or_fetch_object(object.iri)
+            expect(HTTP::Client.requests).not_to have("GET #{object.iri}")
+          end
+        end
+
         it "does not persist the object" do
           expect { subject.find_or_fetch_object(object.iri) }.not_to change { object.class.find?(object.iri) }
         end

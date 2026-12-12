@@ -4084,6 +4084,19 @@ Spectator.describe InboxesController do
                 expect(entries.select(&.severity.trace?).map(&.message)).to have(/relayed delete of already deleted local object/)
               end
             end
+
+            context "and the object is special" do
+              before_each { object.assign(special: "foobar").save }
+
+              context "and we already deleted it" do
+                before_each { object.delete! }
+
+                it "notes that the object is already deleted" do
+                  entries = capture_log("inbox") { post "/actors/#{actor.username}/inbox", headers, wrapped_json }
+                  expect(entries.select(&.severity.trace?).map(&.message)).to have(/relayed delete of already deleted local object/)
+                end
+              end
+            end
           end
 
           context "when the inner activity's id is not on its actor's host" do
@@ -4511,6 +4524,15 @@ Spectator.describe InboxesController do
             post "/actors/#{actor.username}/inbox", headers, create.to_json_ld(true)
             expect(response.status_code).to eq(200)
           end
+
+          it "does not fetch the quoted post" do
+            post "/actors/#{actor.username}/inbox", headers, create.to_json_ld(true)
+            expect(HTTP::Client.requests).not_to have("GET #{referenced.iri}")
+          end
+        end
+
+        context "and the quoted post is special" do
+          before_each { referenced.assign(special: "foobar").save }
 
           it "does not fetch the quoted post" do
             post "/actors/#{actor.username}/inbox", headers, create.to_json_ld(true)

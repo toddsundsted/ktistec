@@ -89,6 +89,14 @@ Spectator.describe Rules::View::Reply do
           end
         end
 
+        context "that is special" do
+          before_each { reply.assign(special: "foobar").save }
+
+          it "does not select the reply" do
+            expect(selected_iris).not_to contain(reply.iri)
+          end
+        end
+
         context "that also mentions the actor" do
           let_create!(:mention, named: nil, name: "actor@test.test", href: actor.iri, subject: reply)
 

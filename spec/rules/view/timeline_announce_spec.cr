@@ -128,6 +128,14 @@ Spectator.describe Rules::View::TimelineAnnounce do
           end
         end
 
+        context "with the object special" do
+          before_each { object.assign(special: "foobar").save }
+
+          it "does not select the object" do
+            expect(selected_iris).not_to contain(object.iri)
+          end
+        end
+
         context "with the author blocked" do
           before_each { author.block! }
 

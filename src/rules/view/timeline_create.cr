@@ -77,6 +77,7 @@ module Rules
              AND a.type IN ('#{CREATE}', '#{UPDATE}')
              AND a.undone_at IS NULL
              AND o.deleted_at IS NULL
+             AND o.special IS NULL
              AND (#{QUALIFIES})
              #{scope}
           GROUP BY m.from_iri, o.iri

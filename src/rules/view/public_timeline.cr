@@ -39,6 +39,7 @@ module Rules
              AND a.type IN ('#{CREATE}', '#{ANNOUNCE}')
              AND a.undone_at IS NULL
              AND o.in_reply_to_iri IS NULL
+             AND o.special IS NULL
              #{scope}
         GROUP BY a.object_iri
         SQL

@@ -40,6 +40,7 @@ module Rules
             JOIN objects parent ON parent.iri = o.in_reply_to_iri
             JOIN accounts c ON c.iri = parent.attributed_to_iri
            WHERE o.attributed_to_iri <> parent.attributed_to_iri
+             AND o.special IS NULL
              AND EXISTS (
                SELECT 1
                  FROM relationships m

@@ -52,6 +52,7 @@ module Rules
              AND a.type = '#{ANNOUNCE}'
              AND a.undone_at IS NULL
              AND o.deleted_at IS NULL
+             AND o.special IS NULL
              AND NOT EXISTS (
                SELECT 1
                  FROM relationships m

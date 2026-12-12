@@ -139,6 +139,14 @@ Spectator.describe Rules::View::TimelineCreate do
           end
         end
 
+        context "with the object special" do
+          before_each { object.assign(special: "foobar").save }
+
+          it "does not select the object" do
+            expect(selected_iris).not_to contain(object.iri)
+          end
+        end
+
         context "with the author blocked" do
           before_each { author.block! }
 
@@ -244,6 +252,14 @@ Spectator.describe Rules::View::TimelineCreate do
 
       it "selects the object" do
         expect(selected).to eq([{actor.iri, object.iri, mailbox.created_at}])
+      end
+
+      context "that is special" do
+        before_each { object.assign(special: "foobar").save }
+
+        it "does not select the object" do
+          expect(selected_iris).not_to contain(object.iri)
+        end
       end
     end
 

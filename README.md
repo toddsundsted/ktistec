@@ -1161,9 +1161,8 @@ by (and content is addressed to) a username and a hostname.
 ## Building
 
 You must compile the Ktistec server executable from its source code.
-You will need to install a recent release of the [Crystal programming
-language](https://crystal-lang.org/install/) (but see notes on
-[Crystal compatibility](#crystal-compatibility)).
+You will need to install the [Crystal programming language](https://crystal-lang.org/install/),
+version 1.19.1 or later (see notes on [Crystal compatibility](#crystal-compatibility)).
 
 Ktistec requires at least SQLite3 version 3.35.0 (but see notes
 on [Sqlite3 compatibility](#sqlite3-compatibility)).

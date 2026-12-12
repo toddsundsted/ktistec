@@ -5,6 +5,7 @@ module Ktistec
     module Undoable
       @[Persistent]
       @[Insignificant]
+      @[Excludable]
       property undone_at : Time?
 
       def undo!

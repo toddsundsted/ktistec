@@ -246,9 +246,9 @@ class InboxesController
   # Caches the post and its author.
   #
   private def self.cache_referenced_object(key_pair, iri, request_id, transient, deadline)
-    if iri && (object = try_dereference(transient, request_id) { ActivityPub::Object.dereference(key_pair, iri, include_deleted: true, deadline: deadline) })
+    if iri && (object = try_dereference(transient, request_id) { ActivityPub::Object.dereference(key_pair, iri, include_deleted: true, include_special: true, deadline: deadline) })
       if (author_iri = object.attributed_to_iri) && (ActivityPub::Actor.find?(author_iri, include_deleted: true) || dereference_actor(key_pair, author_iri, request_id, transient, deadline))
-        object.save unless ActivityPub::Object.find?(iri, include_deleted: true)
+        object.save unless ActivityPub::Object.find?(iri, include_deleted: true, include_special: true)
       end
     end
   rescue ex : Ktistec::Model::Invalid
@@ -403,7 +403,7 @@ class InboxesController
 
     if inner_ld && activity.is_a?(ActivityPub::Activity::Delete) &&
        (object_iri = activity.object_iri) && Ktistec::Model::Linked.local?(object_iri)
-      if ActivityPub::Object.find?(object_iri, include_deleted: true).try(&.deleted?)
+      if ActivityPub::Object.find?(object_iri, include_deleted: true, include_special: true).try(&.deleted?)
         Log.trace { "[#{request_id}] relayed delete of already deleted local object iri=#{activity.iri} actor=#{activity_actor_iri} object=#{object_iri} relayer=#{outer_actor_iri}" }
       else
         Log.warn { "[#{request_id}] relayed delete of local object iri=#{activity.iri} actor=#{activity_actor_iri} object=#{object_iri} relayer=#{outer_actor_iri}" }
@@ -427,7 +427,7 @@ class InboxesController
     if !inner_ld &&
        activity.is_a?(ActivityPub::Activity::Delete) &&
        (object_iri = activity.object_iri) &&
-       ActivityPub::Object.find?(object_iri).nil? &&
+       ActivityPub::Object.find?(object_iri, include_special: true).nil? &&
        ActivityPub::Actor.find?(object_iri).nil?
       Log.trace { "[#{request_id}] delete of unknown target iri=#{object_iri}; accepting without verification" }
       ok
@@ -712,7 +712,7 @@ class InboxesController
       unless actor
         reject("Actor Not Present")
       end
-      unless (object = try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, deadline: deadline) })
+      unless try_dereference(transient, request_id) { activity.object(fetch_identity, dereference: true, deadline: deadline) }
         bad_request_or_bad_gateway("Object Not Present")
       end
     when ActivityPub::Activity::QuoteRequest
@@ -793,7 +793,7 @@ class InboxesController
       # contents of the payload. also because the original object may
       # be replaced by a tombstone (per the spec).
       if (community = via_community)
-        unless (object = ActivityPub::Object.find?(activity.object_iri, include_deleted: true))
+        unless (object = ActivityPub::Object.find?(activity.object_iri, include_deleted: true, include_special: true))
           reject("Object Not Present")
         end
         unless relay_delete_authorized?(fetch_identity, community, object, transient, deadline)
@@ -804,7 +804,7 @@ class InboxesController
         unless actor
           reject("Actor Not Present")
         end
-        if (object = ActivityPub::Object.find?(activity.object_iri))
+        if (object = ActivityPub::Object.find?(activity.object_iri, include_special: true))
           unless object.attributed_to? == activity.actor
             reject("Object Not Attributed To Actor")
           end

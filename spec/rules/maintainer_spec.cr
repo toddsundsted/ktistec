@@ -282,7 +282,10 @@ Spectator.describe Rules::Maintainer do
       end
 
       it "rolls back the insert" do
-        Rules::Maintainer.reconcile_for(view, key_for(object)) rescue SQLite3::Exception
+        begin
+          Rules::Maintainer.reconcile_for(view, key_for(object))
+        rescue SQLite3::Exception
+        end
         expect(materialized(view)).to be_empty
       end
     end

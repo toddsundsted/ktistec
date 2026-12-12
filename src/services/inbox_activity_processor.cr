@@ -157,7 +157,7 @@ class InboxActivityProcessor
     when ActivityPub::Activity::Delete
       object =
         if (object_iri = activity.object_iri)
-          ActivityPub::Object.find?(object_iri, include_deleted: true) ||
+          ActivityPub::Object.find?(object_iri, include_deleted: true, include_special: true) ||
             ActivityPub::Actor.find?(object_iri, include_deleted: true)
         end
       object ||= activity.object?(include_deleted: true)

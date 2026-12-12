@@ -91,6 +91,14 @@ Spectator.describe Rules::View::Mention do
           end
         end
 
+        context "that is special" do
+          before_each { object.assign(special: "foobar").save }
+
+          it "does not select the object" do
+            expect(selected_iris).not_to contain(object.iri)
+          end
+        end
+
         context "that also replies to a post by the actor" do
           let_create!(:object, named: parent, attributed_to: actor)
 

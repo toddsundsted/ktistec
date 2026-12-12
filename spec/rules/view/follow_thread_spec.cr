@@ -103,6 +103,14 @@ Spectator.describe Rules::View::FollowThread do
         end
       end
 
+      context "of a special object" do
+        before_each { post.assign(special: "foobar").save }
+
+        it "does not select the thread" do
+          expect(selected).to be_empty
+        end
+      end
+
       context "and a second reply that appeared after the first" do
         let_build(:actor, named: other)
         let_create!(:object, named: newer, attributed_to: other, in_reply_to: root, created_at: appeared_at + 1.hour)
@@ -113,6 +121,14 @@ Spectator.describe Rules::View::FollowThread do
 
         context "from a blocked sender" do
           before_each { other.block! }
+
+          it "uses the earlier appearance time as the membership timestamp" do
+            expect(selected).to eq([{actor.iri, root.iri, post.created_at}])
+          end
+        end
+
+        context "of a special object" do
+          before_each { newer.assign(special: "foobar").save }
 
           it "uses the earlier appearance time as the membership timestamp" do
             expect(selected).to eq([{actor.iri, root.iri, post.created_at}])

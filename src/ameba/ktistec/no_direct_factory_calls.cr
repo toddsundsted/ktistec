@@ -1,5 +1,4 @@
 require "ameba"
-require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Prevents direct factory method calls in specs.

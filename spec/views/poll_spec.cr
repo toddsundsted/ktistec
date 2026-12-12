@@ -10,12 +10,10 @@ Spectator.describe "views/partials/object/content/poll.html.slang" do
   include Ktistec::ViewHelper::ClassMethods
 
   subject do
-    begin
-      scope = self.scope # ameba:disable Lint/UselessAssign
-      XML.parse_html(render "./src/views/partials/object/content/poll.html.slang")
-    rescue XML::Error
-      XML.parse_html("<div/>").document
-    end
+    scope = self.scope # ameba:disable Lint/UselessAssign
+    XML.parse_html(render "./src/views/partials/object/content/poll.html.slang")
+  rescue XML::Error
+    XML.parse_html("<div/>").document
   end
 
   let_create!(

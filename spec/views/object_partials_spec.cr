@@ -23,11 +23,9 @@ Spectator.describe "object partials" do
     let(env) { make_env("GET", "/object") }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/object/label.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/object/label.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     let_build(:actor, icon: "https://test.test/icons/#{random_string}.png")
@@ -85,11 +83,9 @@ Spectator.describe "object partials" do
     let(env) { make_env("GET", "/object") }
 
     subject do
-      begin
-        XML.parse_html(render "./src/views/partials/object/og_metadata.html.slang")
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      XML.parse_html(render "./src/views/partials/object/og_metadata.html.slang")
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     let_create(:object)
@@ -238,12 +234,10 @@ Spectator.describe "object partials" do
     let(env) { make_env("GET", "/object") }
 
     subject do
-      begin
-        body = String.build { |io| Ktistec::ViewHelper.object_content_partial(env, object, author, actor, with_detail, as_context, show_quote, for_thread, for_actor, nil, io) }
-        XML.parse_html(body)
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      body = String.build { |io| Ktistec::ViewHelper.object_content_partial(env, object, author, actor, with_detail, as_context, show_quote, for_thread, for_actor, nil, io) }
+      XML.parse_html(body)
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     let(account) { register }
@@ -1274,12 +1268,10 @@ Spectator.describe "object partials" do
     let(env) { make_env("GET", "/object") }
 
     subject do
-      begin
-        body = String.build { |io| Ktistec::ViewHelper.object_partial(env, object, activity: activity, with_detail: with_detail, for_thread: for_thread, themed: themed, content_io: io) }
-        XML.parse_html(body)
-      rescue XML::Error
-        XML.parse_html("<div/>").document
-      end
+      body = String.build { |io| Ktistec::ViewHelper.object_partial(env, object, activity: activity, with_detail: with_detail, for_thread: for_thread, themed: themed, content_io: io) }
+      XML.parse_html(body)
+    rescue XML::Error
+      XML.parse_html("<div/>").document
     end
 
     let_create!(:object)

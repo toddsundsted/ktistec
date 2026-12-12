@@ -25,11 +25,9 @@ Spectator.describe "thread.html.slang" do
   end
 
   subject do
-    begin
-      XML.parse_html(Ktistec::ViewHelper.render_thread_html_slang(env, object, thread, follow, task))
-    rescue XML::Error
-      XML.parse_html("<div/>").document
-    end
+    XML.parse_html(Ktistec::ViewHelper.render_thread_html_slang(env, object, thread, follow, task))
+  rescue XML::Error
+    XML.parse_html("<div/>").document
   end
 
   let(account) { register }

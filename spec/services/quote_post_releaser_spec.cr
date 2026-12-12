@@ -71,5 +71,17 @@ Spectator.describe QuotePostReleaser do
     it "returns true" do
       expect(subject).to be_true
     end
+
+    context "and the author is local" do
+      let_create(:actor, named: :other, local: true)
+
+      let(authorization_iri) { "https://test.test/objects/#{random_string}" }
+
+      before_each { quote_authorization.save }
+
+      it "releases the post" do
+        expect { subject }.to change { quote_post.reload!.published }
+      end
+    end
   end
 end

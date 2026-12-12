@@ -18,6 +18,7 @@ class ActivityPub::Object
       ActivityPub::Object::Note.where(
         "in_reply_to_iri = ? AND special = 'vote' ORDER BY id ASC",
         self.iri,
+        include_special: true,
       )
     end
 
@@ -26,6 +27,7 @@ class ActivityPub::Object
         "in_reply_to_iri = ? AND attributed_to_iri = ? AND special = 'vote' ORDER BY id ASC",
         self.iri,
         actor.iri,
+        include_special: true,
       )
     end
 

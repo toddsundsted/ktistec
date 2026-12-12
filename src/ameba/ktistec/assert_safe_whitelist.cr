@@ -1,5 +1,4 @@
 require "ameba"
-require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Restricts `assert_safe` calls to an audited whitelist of files.

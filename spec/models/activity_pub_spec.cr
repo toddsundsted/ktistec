@@ -126,6 +126,16 @@ Spectator.describe ActivityPub do
       end
     end
 
+    context "given a special object" do
+      let_create(:note, named: :special_object, special: "foobar")
+
+      let(json) { %Q[{"@context":"https://www.w3.org/ns/activitystreams","@id":"#{special_object.iri}","@type":"Note","content":"changed"}] }
+
+      it "reuses the existing record" do
+        expect(described_class.from_json_ld(json).as(ActivityPub::Object).id).to eq(special_object.id)
+      end
+    end
+
     context "given an undone activity" do
       let_create(:activity, named: :undone_activity, summary: "original")
 

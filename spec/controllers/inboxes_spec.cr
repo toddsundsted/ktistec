@@ -98,13 +98,7 @@ Spectator.describe InboxesController do
       context "that claims a handle" do
         let(claimed) { "#{uncached.username}@remote" }
 
-        # `uncached` is remote, so our own serializer omits `webfinger`.
-        before_each do
-          doc = JSON.parse(uncached.to_json_ld).as_h
-          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-          doc["webfinger"] = JSON::Any.new(claimed)
-          HTTP::Client.cache[uncached.iri] = doc.to_json
-        end
+        before_each { HTTP::Client.cache[uncached.iri] = actor_claiming_handle(uncached, claimed).to_json }
 
         it "stores the handle" do
           described_class.find_or_dereference_actor(other, uncached.iri, require_key: false)
@@ -656,13 +650,7 @@ Spectator.describe InboxesController do
 
         let(claimed) { "#{other.username}@remote" }
 
-        # `other` is remote, so our own serializer omits `webfinger`.
-        before_each do
-          doc = JSON.parse(other.to_json_ld).as_h
-          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-          doc["webfinger"] = JSON::Any.new(claimed)
-          HTTP::Client.cache[other.iri] = doc.to_json
-        end
+        before_each { HTTP::Client.cache[other.iri] = actor_claiming_handle(other, claimed).to_json }
 
         it "verifies and stores the handle" do
           expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
@@ -2261,13 +2249,9 @@ Spectator.describe InboxesController do
       context "and the embedded actor claims a handle" do
         let(claimed) { "#{other.username}@remote" }
 
-        # `other` is remote, so our own serializer omits `webfinger`.
         let(json_ld) do
           doc = JSON.parse(update.to_json_ld(recursive: true)).as_h
-          doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
-          object = doc["object"].as_h
-          object["webfinger"] = JSON::Any.new(claimed)
-          doc["object"] = JSON::Any.new(object)
+          doc["object"] = actor_claiming_handle(other, claimed)
           doc.to_json
         end
 
@@ -3151,6 +3135,15 @@ Spectator.describe InboxesController do
             .to change { note.reload!.deleted_at }
         end
 
+        context "and the object is special" do
+          before_each { note.assign(special: "foobar").save }
+
+          it "marks the object as deleted" do
+            expect { post "/actors/#{actor.username}/inbox", headers, delete.to_json_ld }
+              .to change { ActivityPub::Object.find(note.iri, include_deleted: true, include_special: true).deleted_at }
+          end
+        end
+
         it "does not put the activity in the actor's inbox" do
           post "/actors/#{actor.username}/inbox", headers, delete.to_json_ld
           expect(Relationship::Content::Inbox.count(from_iri: actor.iri)).to eq(0)
@@ -3954,6 +3947,15 @@ Spectator.describe InboxesController do
               .to change { object.reload!.deleted_at }
           end
 
+          context "and the object is special" do
+            before_each { object.assign(special: "foobar").save }
+
+            it "deletes the object" do
+              expect { post "/actors/#{actor.username}/inbox", headers, wrapped_json }
+                .to change { ActivityPub::Object.find(object.iri, include_deleted: true, include_special: true).deleted_at }
+            end
+          end
+
           it "is successful" do
             post "/actors/#{actor.username}/inbox", headers, wrapped_json
             expect(response.status_code).to eq(200)
@@ -4080,6 +4082,19 @@ Spectator.describe InboxesController do
               it "notes that the object is already deleted" do
                 entries = capture_log("inbox") { post "/actors/#{actor.username}/inbox", headers, wrapped_json }
                 expect(entries.select(&.severity.trace?).map(&.message)).to have(/relayed delete of already deleted local object/)
+              end
+            end
+
+            context "and the object is special" do
+              before_each { object.assign(special: "foobar").save }
+
+              context "and we already deleted it" do
+                before_each { object.delete! }
+
+                it "notes that the object is already deleted" do
+                  entries = capture_log("inbox") { post "/actors/#{actor.username}/inbox", headers, wrapped_json }
+                  expect(entries.select(&.severity.trace?).map(&.message)).to have(/relayed delete of already deleted local object/)
+                end
               end
             end
           end
@@ -4509,6 +4524,15 @@ Spectator.describe InboxesController do
             post "/actors/#{actor.username}/inbox", headers, create.to_json_ld(true)
             expect(response.status_code).to eq(200)
           end
+
+          it "does not fetch the quoted post" do
+            post "/actors/#{actor.username}/inbox", headers, create.to_json_ld(true)
+            expect(HTTP::Client.requests).not_to have("GET #{referenced.iri}")
+          end
+        end
+
+        context "and the quoted post is special" do
+          before_each { referenced.assign(special: "foobar").save }
 
           it "does not fetch the quoted post" do
             post "/actors/#{actor.username}/inbox", headers, create.to_json_ld(true)

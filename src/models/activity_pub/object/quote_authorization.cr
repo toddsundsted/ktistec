@@ -6,6 +6,13 @@ class ActivityPub::Object
   class QuoteAuthorization < ActivityPub::Object
     has_one quote_decision, foreign_key: quote_authorization_iri, primary_key: iri, inverse_of: quote_authorization
 
+    # Every quote authorization is special, so lookups made through
+    # this class always include special objects.
+    #
+    def self.conditions(*terms, options : Hash(String, Any)? = nil, **options_) forall Any
+      super(*terms, **options_.merge(include_special: true), options: options)
+    end
+
     def before_save
       super
       self.special ||= "quote_authorization"

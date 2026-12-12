@@ -1,15 +1,19 @@
 Globs:
   - "**/*.cr"
+  - "**/*.ecr"
   - "!lib"
 
 Excluded:
   - "src/views/**/*.slang"
-  - "src/views/**/*.ecr"
 
 ## Disabled
 
 Lint/NotNil:
   Description: Identifies usage of `not_nil!` calls
+  Enabled: false
+
+Lint/WhitespaceAroundMacroExpression:
+  Description: Reports missing spaces around macro expressions
   Enabled: false
 
 Metrics/CyclomaticComplexity:
@@ -20,8 +24,20 @@ Naming/QueryBoolMethods:
   Description: Reports boolean properties without the `?` suffix
   Enabled: false
 
+Style/HeredocIndent:
+  Description: Recommends heredoc bodies are indented consistently
+  Enabled: false
+
 Style/NegatedConditionsInUnless:
   Description: Disallows negated conditions in `unless`
+  Enabled: false
+
+Style/PercentLiteralDelimiters:
+  Description: Enforces the consistent usage of `%`-literal delimiters
+  Enabled: false
+
+Style/RedundantSelf:
+  Description: Disallows redundant uses of `self`
   Enabled: false
 
 ## Configured
@@ -44,16 +60,16 @@ Style/ParenthesesAroundCondition:
 
 Lint/UselessAssign:
   Description: Disallows useless variable assignments
-  ExcludeTypeDeclarations: true
   Severity: Warning
   Enabled: true
 
 Lint/SpecFilename:
   Description: Enforces spec filenames to have `_spec` suffix
-  IgnoredDirs:
-  - spec/fixtures
-  - spec/slang/support
-  - spec/spec_helper
+  IgnoredPaths:
+  - spec/fixtures/**
+  - spec/slang/support/**
+  - spec/spec_helper/**
+  - spec/**/spec_helper.cr
   Severity: Warning
   Enabled: true
 
@@ -61,4 +77,19 @@ Naming/RescuedExceptionsVariableName:
   Description: Makes sure that rescued exceptions variables are named as expected
   AllowedNames: [e, ex, err, exception, error]
   Severity: Convention
+  Enabled: true
+
+Documentation/Admonition:
+  Description: Reports documentation admonitions
+  Enabled: true
+
+Style/MultilineStringLiteral:
+  Description: Disallows multiline string literals not using `<<-HEREDOC` markers
+  Excluded:
+  - spec/**/*
+  Enabled: true
+
+Style/VerboseNilType:
+  Description: Enforces consistent naming of `Nil` in type unions
+  OnlyTwoElementUnions: true
   Enabled: true

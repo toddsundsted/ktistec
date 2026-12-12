@@ -1904,6 +1904,14 @@ Spectator.describe OutboxesController do
               .to change { ActivityPub::Object.count(iri: object.iri) }.by(-1)
           end
 
+          context "and the object is special" do
+            before_each { object.assign(special: "foobar").save }
+
+            it "deletes the object" do
+              expect { post "/actors/#{actor.username}/outbox", JSON_HEADERS, %Q|{"type":"Delete","object":"#{object.iri}"}| }
+                .to change { ActivityPub::Object.count(iri: object.iri, include_special: true) }.by(-1)
+            end
+          end
           it "puts the activity in the actor's outbox" do
             expect { post "/actors/#{actor.username}/outbox", HTML_HEADERS, "type=Delete&object=#{URI.encode_www_form(object.iri)}" }
               .to change { Relationship::Content::Outbox.count(from_iri: actor.iri) }.by(1)

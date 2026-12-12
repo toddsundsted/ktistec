@@ -123,6 +123,15 @@ Spectator.describe StreamingController do
             expect(response.status_code).to eq(200)
           end
         end
+
+        context "that is special" do
+          before_each { object.assign(special: "foobar").save }
+
+          it "returns 404" do
+            head "/stream/objects/#{object.id}/thread"
+            expect(response.status_code).to eq(404)
+          end
+        end
       end
     end
   end

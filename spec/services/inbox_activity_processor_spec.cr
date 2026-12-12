@@ -656,7 +656,7 @@ Spectator.describe InboxActivityProcessor do
           accept = ActivityPub::Activity::Accept.all.last
           expect(accept.actor).to eq(account.actor)
           expect(accept.object?).to eq(quote_request_activity)
-          expect(accept.result?).to be_a(ActivityPub::Object::QuoteAuthorization)
+          expect(accept.result?(include_special: true)).to be_a(ActivityPub::Object::QuoteAuthorization)
         end
 
         it "schedules receive task" do
@@ -703,7 +703,7 @@ Spectator.describe InboxActivityProcessor do
             expect { InboxActivityProcessor.process(account, quote_request_activity) }
               .to change { ActivityPub::Activity::Accept.count }.by(1)
             accept = ActivityPub::Activity::Accept.all.last
-            expect(accept.result).to eq(quote_authorization)
+            expect(accept.result(include_special: true)).to eq(quote_authorization)
           end
         end
 
@@ -1036,6 +1036,15 @@ Spectator.describe InboxActivityProcessor do
       it "marks the object as deleted" do
         expect { InboxActivityProcessor.maintain(delete_activity) }
           .to change { ActivityPub::Object.find(doomed.iri, include_deleted: true).deleted_at }.from(nil)
+      end
+
+      context "and the object is special" do
+        before_each { doomed.assign(special: "foobar").save }
+
+        it "marks the object as deleted" do
+          expect { InboxActivityProcessor.maintain(delete_activity.reload!) }
+            .to change { ActivityPub::Object.find(doomed.iri, include_deleted: true, include_special: true).deleted_at }.from(nil)
+        end
       end
     end
 

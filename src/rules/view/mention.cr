@@ -46,6 +46,7 @@ module Rules
             JOIN accounts c ON c.iri = t.href
            WHERE t.type = '#{MENTION}'
              AND o.attributed_to_iri <> t.href
+             AND o.special IS NULL
              AND EXISTS (
                SELECT 1
                  FROM relationships m

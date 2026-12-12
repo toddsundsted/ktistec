@@ -448,3 +448,15 @@ module Ktistec
     end
   end
 end
+
+# Returns the actor's JSON-LD document with a `webfinger` claim.
+#
+# Our own serializer adds `webfinger` only for local actors, so a
+# spec that needs a remote actor to claim a handle uses this.
+#
+def actor_claiming_handle(actor, handle : String) : JSON::Any
+  doc = JSON.parse(actor.to_json_ld).as_h
+  doc["@context"] = JSON::Any.new(doc["@context"].as_a << JSON::Any.new("https://purl.archive.org/socialweb/webfinger"))
+  doc["webfinger"] = JSON::Any.new(handle)
+  JSON::Any.new(doc)
+end

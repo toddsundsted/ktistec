@@ -2134,6 +2134,16 @@ Spectator.describe MCP::Tools do
         expect { described_class.handle_tools_call(request, account) }.to raise_error(MCPError, /Object not found/)
       end
 
+      context "given a special object" do
+        before_each { root_note.assign(special: "foobar").save }
+
+        it "rejects the object_id" do
+          request = get_thread_request("get-thread-special", root_note.id)
+
+          expect { described_class.handle_tools_call(request, account) }.to raise_error(MCPError, /Object not found/)
+        end
+      end
+
       it "rejects invalid projection name" do
         request = get_thread_request("get-thread-6", root_note.id, "invalid")
 
@@ -2392,6 +2402,16 @@ Spectator.describe MCP::Tools do
 
         object_ids = branch["object_ids"].as_a
         expect(object_ids.size).to eq(5)
+      end
+
+      context "given a special object" do
+        before_each { root_note.assign(special: "foobar").save }
+
+        it "rejects the object_id" do
+          request = analyze_thread_request("analyze-thread-special", root_note.id)
+
+          expect { described_class.handle_tools_call(request, account) }.to raise_error(MCPError, /Object not found/)
+        end
       end
 
       private def key_participant_for_object(object)

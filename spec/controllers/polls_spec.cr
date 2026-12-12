@@ -88,6 +88,7 @@ Spectator.describe PollsController do
           "in_reply_to_iri = ? AND attributed_to_iri = ?",
           question.iri,
           actor.iri,
+          include_special: true,
         )
       end
 

@@ -14,11 +14,9 @@ Spectator.describe Ktistec::RSS do
     let(objects) { Ktistec::Util::PaginatedArray(ActivityPub::Object).new }
 
     subject do
-      begin
-        XML.parse(described_class.generate_rss_feed(objects, feed_title, feed_url, description, language)).document
-      rescue XML::Error
-        XML.parse("<rss/>").document
-      end
+      XML.parse(described_class.generate_rss_feed(objects, feed_title, feed_url, description, language)).document
+    rescue XML::Error
+      XML.parse("<rss/>").document
     end
 
     it "renders basic RSS structure" do

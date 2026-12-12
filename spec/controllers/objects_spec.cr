@@ -6,8 +6,8 @@ require "../spec_helper/network"
 
 # redefine as public for testing
 class ObjectsController
-  def self.get_object(env, iri_or_id)
-    previous_def(env, iri_or_id)
+  def self.get_object(env, iri_or_id, **toggles)
+    previous_def(env, iri_or_id, **toggles)
   end
 
   def self.get_object_editable(env, iri_or_id)
@@ -69,6 +69,14 @@ Spectator.describe ObjectsController do
     attributed_to: actor,
     published: published,
     local: true,
+  )
+  let_create(
+    :object, named: :special,
+    attributed_to: author,
+    published: published,
+    visible: true,
+    local: true,
+    special: "foobar",
   )
 
   describe ".get_object" do
@@ -428,6 +436,20 @@ Spectator.describe ObjectsController do
       end
     end
 
+    context "given a special object" do
+      before_each { visible.assign(special: "foobar").save }
+
+      it "returns 404" do
+        get "/objects/#{visible.uid}", ACCEPT_HTML
+        expect(response.status_code).to eq(404)
+      end
+
+      it "succeeds" do
+        get "/objects/#{visible.uid}", ACCEPT_JSON
+        expect(response.status_code).to eq(200)
+      end
+    end
+
     it "returns 404 if object is a draft" do
       get "/objects/#{draft.uid}"
       expect(response.status_code).to eq(404)
@@ -541,6 +563,11 @@ Spectator.describe ObjectsController do
       expect(response.status_code).to eq(404)
     end
 
+    it "returns 404 if object is special" do
+      get "/objects/#{special.uid}/replies"
+      expect(response.status_code).to eq(404)
+    end
+
     it "returns 404 if object is not visible" do
       get "/objects/#{notvisible.uid}/replies"
       expect(response.status_code).to eq(404)
@@ -580,6 +607,11 @@ Spectator.describe ObjectsController do
 
     it "returns 404 if object is a draft" do
       get "/objects/#{draft.uid}/thread"
+      expect(response.status_code).to eq(404)
+    end
+
+    it "returns 404 if object is special" do
+      get "/objects/#{special.uid}/thread"
       expect(response.status_code).to eq(404)
     end
 
@@ -1305,6 +1337,11 @@ Spectator.describe ObjectsController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404 if object is special" do
+        get "/remote/objects/#{special.id}/thread"
+        expect(response.status_code).to eq(404)
+      end
+
       it "returns 404 if object does not exist" do
         get "/remote/objects/0/thread"
         expect(response.status_code).to eq(404)
@@ -1417,6 +1454,11 @@ Spectator.describe ObjectsController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404 if object is special" do
+        get "/remote/objects/#{special.id}/thread/analysis"
+        expect(response.status_code).to eq(404)
+      end
+
       context "when thread contains a draft" do
         # create a draft from an author who has no other objects in the thread.
         let_create!(:object, named: nil, in_reply_to: visible, published: nil, local: true)
@@ -1479,6 +1521,11 @@ Spectator.describe ObjectsController do
 
       it "returns 404 if object is draft" do
         get "/remote/objects/#{draft.id}/branch"
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404 if object is special" do
+        get "/remote/objects/#{special.id}/branch"
         expect(response.status_code).to eq(404)
       end
 
@@ -1575,6 +1622,11 @@ Spectator.describe ObjectsController do
 
       it "returns 404 if object is draft" do
         get "/remote/objects/#{draft.id}/page"
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404 if object is special" do
+        get "/remote/objects/#{special.id}/page"
         expect(response.status_code).to eq(404)
       end
 
@@ -2089,6 +2141,15 @@ Spectator.describe ObjectsController do
           expect(response.body).to contain("Failed to fetch authorization.")
         end
 
+        context "that is cached" do
+          let_create!(:quote_authorization, iri: authorization_iri, attributed_to: quoted_author)
+
+          it "does not fetch the quote authorization" do
+            get "/remote/objects/#{quoting_object.id}/fetch/quote-authorization", TURBO_FRAME
+            expect(HTTP::Client.requests).not_to have("GET #{authorization_iri}")
+          end
+        end
+
         context "with invalid interacting object" do
           let_build(:quote_decision, interacting_object_iri: "https://wrong/object", interaction_target: quoted_object, decision: "accept")
           let_build(:quote_authorization, quote_decision: quote_decision, iri: authorization_iri, attributed_to: quoted_author)
@@ -2474,6 +2535,11 @@ Spectator.describe ObjectsController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404 if object is special" do
+        post "/remote/objects/#{special.id}/follow"
+        expect(response.status_code).to eq(404)
+      end
+
       it "returns 404 if object does not exist" do
         post "/remote/objects/999999/follow"
         expect(response.status_code).to eq(404)
@@ -2560,6 +2626,11 @@ Spectator.describe ObjectsController do
 
       it "returns 404 if object is draft" do
         post "/remote/objects/#{draft.id}/unfollow"
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404 if object is special" do
+        post "/remote/objects/#{special.id}/unfollow"
         expect(response.status_code).to eq(404)
       end
 
@@ -3178,6 +3249,11 @@ Spectator.describe ObjectsController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404 if object is special" do
+        post "/remote/objects/#{special.id}/fetch/start"
+        expect(response.status_code).to eq(404)
+      end
+
       it "returns 404 if object does not exist" do
         post "/remote/objects/999999/fetch/start"
         expect(response.status_code).to eq(404)
@@ -3263,6 +3339,11 @@ Spectator.describe ObjectsController do
 
         it "returns 404 if object is draft" do
           post "/remote/objects/#{draft.id}/fetch/cancel"
+          expect(response.status_code).to eq(404)
+        end
+
+        it "returns 404 if object is special" do
+          post "/remote/objects/#{special.id}/fetch/cancel"
           expect(response.status_code).to eq(404)
         end
 

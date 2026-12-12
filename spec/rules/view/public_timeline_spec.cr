@@ -54,6 +54,14 @@ Spectator.describe Rules::View::PublicTimeline do
       it "selects the post" do
         expect(selected_iris).to contain(post.iri)
       end
+
+      context "that is special" do
+        before_each { post.assign(special: "foobar").save }
+
+        it "does not select the post" do
+          expect(selected_iris).not_to contain(post.iri)
+        end
+      end
     end
 
     context "given a locally announced post" do

@@ -47,7 +47,7 @@ class Task
 
     private def check_object(iri)
       unless iri.in?(@bad_iris)
-        unless (object = ActivityPub::Object.dereference?(source, iri, include_deleted: true))
+        unless (object = ActivityPub::Object.dereference?(source, iri, include_deleted: true, include_special: true))
           @bad_iris << iri
         end
       end

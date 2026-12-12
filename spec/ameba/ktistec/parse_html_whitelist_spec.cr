@@ -37,7 +37,7 @@ Spectator.describe Ameba::Rule::Ktistec::ParseHtmlWhitelist do
 
   it "reports `parse_html` in an .ecr template" do
     source = Ameba::Source.new %(
-      XML.parse_html(content)
+      <%= XML.parse_html(content) %>
     ), "src/views/actors/actor.json.ecr"
 
     rule.test(source)

@@ -41,6 +41,7 @@ module Rules
             JOIN tags t     ON t.type = '#{HASHTAG}' AND t.name = f.to_iri
             JOIN objects o  ON o.iri = t.subject_iri
                            AND o.attributed_to_iri <> f.from_iri
+                           AND o.special IS NULL
             JOIN actors s   ON s.iri = o.attributed_to_iri
                            AND s.blocked_at IS NULL
            WHERE f.type = '#{FOLLOW}'

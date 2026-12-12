@@ -17,12 +17,10 @@ Spectator.describe "helpers" do
     let(env) { make_env("GET", "/#{query}") }
 
     subject do
-      begin
-        body = String.build { |io| self.class.paginate(env, collection, io) }
-        XML.parse_html(body, PARSER_OPTIONS).document
-      rescue XML::Error
-        XML.parse_html("<div/>", PARSER_OPTIONS).document
-      end
+      body = String.build { |io| self.class.paginate(env, collection, io) }
+      XML.parse_html(body, PARSER_OPTIONS).document
+    rescue XML::Error
+      XML.parse_html("<div/>", PARSER_OPTIONS).document
     end
 
     it "does not render pagination controls" do

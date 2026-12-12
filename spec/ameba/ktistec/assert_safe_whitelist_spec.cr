@@ -38,7 +38,7 @@ Spectator.describe Ameba::Rule::Ktistec::AssertSafeWhitelist do
 
   it "reports `assert_safe` in an .ecr template" do
     source = Ameba::Source.new %(
-      Ktistec::SafeHTML.assert_safe(value)
+      <%= Ktistec::SafeHTML.assert_safe(value) %>
     ), "src/views/actors/actor.json.ecr"
 
     rule.test(source)

@@ -1,5 +1,4 @@
 require "ameba"
-require "../compat/tokenizer"
 
 module Ameba::Rule::Ktistec
   # Flags raising `JSON::Any` casts in the JSON-LD mappers.

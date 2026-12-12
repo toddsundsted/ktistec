@@ -1591,6 +1591,15 @@ Spectator.describe APIController do
         get "/api/v1/statuses/999999/context", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(404)
       end
+
+      context "given a special status" do
+        before_each { reply1.assign(special: "foobar").save }
+
+        it "returns 404" do
+          get "/api/v1/statuses/#{reply1.id}/context", headers: json_bearer_headers(access_token.token)
+          expect(response.status_code).to eq(404)
+        end
+      end
     end
   end
 

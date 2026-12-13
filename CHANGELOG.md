@@ -1,6 +1,19 @@
 # Changelog
 All notable changes to this project are documented in this file.
 
+## [v3.16.3]
+### Fixed
+- Stream updates to deleted posts and their threads.
+- Keep poll votes and quote authorizations out of timelines, notifications, and threads.
+- Check that an IRI is unique against deleted and undone records, too.
+- Save every actor fetched while handling an inbound activity.
+- Return a bad request when an embedded object is of the wrong type.
+- Return a bad request for request bodies that can't be parsed.
+- Authenticate requests after rewriting their method and path.
+
+### Changed
+- Speed up generating the table of contents with a partial index.
+
 ## [v3.16.2]
 ### Added
 - Set an image's focal point alongside its alt text in the editor.
@@ -1057,6 +1070,7 @@ Note: Crystal version 1.17.0 introduced two breaking issues for Ktistec:
 - Remove `prefix` parameter from initialize and assign.
 
 ## Footnotes
+[v3.16.3]: https://github.com/toddsundsted/ktistec/compare/d3e44ffa...ae7e21b4
 [v3.16.2]: https://github.com/toddsundsted/ktistec/compare/df7e0d5b...dd1bf0a4
 [v3.16.1]: https://github.com/toddsundsted/ktistec/compare/5d5bdaa5...6e8e6e0f
 [v3.16.0]: https://github.com/toddsundsted/ktistec/compare/c40ba2ab...25d10229

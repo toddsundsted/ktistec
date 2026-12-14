@@ -487,7 +487,7 @@ Spectator.describe Task::Fetch::Thread do
           super.perform(1)
           super.save
           HTTP::Client.requests.clear
-          described_class.find(super.id)
+          described_class.find(super.id) # ameba:disable Ktistec/PreferReloadInSpecs
         end
 
         it "does not fetch the object" do

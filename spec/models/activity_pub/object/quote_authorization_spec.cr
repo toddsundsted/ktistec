@@ -308,7 +308,7 @@ Spectator.describe ActivityPub::Object::QuoteAuthorization do
 
       expect(QuoteDecision.count(quote_authorization: quote_authorization, include_deleted: true, include_undone: true)).to eq(1)
       expect(QuoteDecision.find?(old_decision.id)).to be_nil
-      expect(QuoteDecision.find(new_decision.id)).not_to be_nil
+      expect(new_decision.reload!).not_to be_nil
     end
   end
 end

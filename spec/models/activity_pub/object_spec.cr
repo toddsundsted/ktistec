@@ -1883,14 +1883,14 @@ Spectator.describe ActivityPub::Object do
     end
 
     it "stores the thread" do
-      expect { object.thread! }.to change { ActivityPub::Object.find(object.id).thread }.from(nil).to(object.iri)
+      expect { object.thread! }.to change { object.reload!.thread }.from(nil).to(object.iri)
     end
 
     context "with unsaved changes" do
       before_each { object.assign(content: "changed") }
 
       it "does not save the changes" do
-        expect { object.thread! }.not_to change { ActivityPub::Object.find(object.id).content }
+        expect { object.thread! }.not_to change { ActivityPub::Object.find(object.id).content } # ameba:disable Ktistec/PreferReloadInSpecs
       end
     end
   end

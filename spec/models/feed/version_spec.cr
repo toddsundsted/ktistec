@@ -111,11 +111,11 @@ Spectator.describe Feed::Version do
 
     it "saves the mark" do
       version.cover_down_to(5_i64)
-      expect(described_class.find(version.id).backfill_cursor).to eq(5)
+      expect(version.reload!.backfill_cursor).to eq(5)
     end
 
     context "given a lower mark saved through another instance" do
-      before_each { described_class.find(version.id).cover_down_to(3_i64) }
+      before_each { described_class.find(version.id).cover_down_to(3_i64) } # ameba:disable Ktistec/PreferReloadInSpecs
 
       pre_condition { expect(version.backfill_cursor).to be_nil }
 

@@ -35,7 +35,7 @@ Spectator.describe ActivityPub::Activity::QuoteRequest do
 
     let(authorization_iri) { "https://remote/authorizations/#{random_string}" }
 
-    subject { described_class.find(quote_request.id) }
+    subject { quote_request.reload! }
 
     it "returns nil" do
       expect(subject.accepted_authorization_iri).to be_nil
@@ -91,9 +91,10 @@ Spectator.describe ActivityPub::Activity::QuoteRequest do
 
     let_create!(:quote_request, object: quoted, instrument: quoting)
 
-    subject { described_class.find(quote_request.id) }
+    subject { quote_request.reload! }
 
-    pre_condition { expect(subject.same?(quote_request)).to be_false, "subject must be a reload" }
+    pre_condition { expect(subject.@object).to be_nil, "quoted post must not be cached" }
+    pre_condition { expect(subject.@instrument).to be_nil, "quote post must not be cached" }
 
     it "is awaiting an answer" do
       expect(subject.status).to eq(Status::Awaiting)

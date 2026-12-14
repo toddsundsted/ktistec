@@ -368,7 +368,7 @@ Spectator.describe ActivityPub::Object::Question do
 
       expect(Poll.count(question: question, include_deleted: true, include_undone: true)).to eq(1)
       expect(Poll.find?(old_poll.id)).to be_nil
-      expect(Poll.find(new_poll.id)).not_to be_nil
+      expect(new_poll.reload!).not_to be_nil
     end
   end
 

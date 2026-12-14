@@ -91,7 +91,7 @@ Spectator.describe Feed::Verdict do
     let_create(:feed_verdict, included: false, reason: "no keywords matched")
 
     it "round-trips through the database" do
-      verdict = Feed::Verdict.find(feed_verdict.id)
+      verdict = Feed::Verdict.find(feed_verdict.id) # ameba:disable Ktistec/PreferReloadInSpecs
       expect(verdict.included).to be_false
       expect(verdict.reason).to eq("no keywords matched")
     end

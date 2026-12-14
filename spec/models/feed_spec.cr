@@ -289,7 +289,7 @@ Spectator.describe Feed do
 
       it "clears original" do
         feed.publish
-        expect(Feed.find(feed.id).original?).to be_nil
+        expect(feed.reload!.original?).to be_nil
       end
 
       it "inherits the slug" do

@@ -25,10 +25,8 @@ messages:
         - Supported ActivityPub collections
         - Any special features
 
-        ## Statistics & Activity
-        - User count and activity metrics
-        - Content statistics (posts, likes, follows, etc.)
-        - Any other relevant usage data
+        ## Statistics
+        - User count (`total_users`)
 
         ## Quick Start
         - Brief explanation of what users can do with this server

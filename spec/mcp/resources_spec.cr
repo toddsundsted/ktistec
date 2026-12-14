@@ -132,12 +132,59 @@ Spectator.describe MCP::Resources do
       actor_types = data["actor_types"].as_a.map(&.as_s)
       all_types = ActivityPub::Actor.all_subtypes.map(&.split("::").last)
       expect(actor_types).to contain_exactly(*all_types)
+    end
 
-      # statistics
-      stats = data["statistics"].as_h
-      expect(stats["total_users"]).to be_a(JSON::Any)
-      expect(stats["total_actors"]).to be_a(JSON::Any)
-      expect(stats["total_objects"]).to be_a(JSON::Any)
+    context "given the information resource" do
+      let(request) do
+        JSON::RPC::Request.from_json(%Q|{"jsonrpc": "2.0", "id": "read-info-2", "method": "resources/read", "params": {"uri": "ktistec://information"}}|)
+      end
+
+      def statistic(name)
+        response = described_class.handle_resources_read(request, account)
+        JSON.parse(response["contents"][0]["text"].as_s)["statistics"][name].as_i64
+      end
+
+      it "counts users" do
+        expect { register }.to change { statistic("total_users") }.by(1)
+      end
+
+      context "and an earlier actor has been removed" do
+        let_create!(:actor, named: :removed)
+        let_create!(:actor, named: :latest)
+
+        before_each { removed.destroy }
+
+        it "returns the max actor id" do
+          expect(statistic("max_actor_id")).to eq(latest.id)
+        end
+
+        context "and all actors have been removed" do
+          before_each { Ktistec.database.exec("DELETE FROM actors") }
+
+          it "returns zero" do
+            expect(statistic("max_actor_id")).to eq(0)
+          end
+        end
+      end
+
+      context "and an earlier object has been removed" do
+        let_create!(:object, named: :removed)
+        let_create!(:object, named: :latest)
+
+        before_each { removed.destroy }
+
+        it "returns the max object id" do
+          expect(statistic("max_object_id")).to eq(latest.id)
+        end
+
+        context "and all objects have been removed" do
+          before_each { Ktistec.database.exec("DELETE FROM objects") }
+
+          it "returns zero" do
+            expect(statistic("max_object_id")).to eq(0)
+          end
+        end
+      end
     end
 
     context "given a user" do

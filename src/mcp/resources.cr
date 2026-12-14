@@ -217,9 +217,9 @@ module MCP
 
       # statistics
       contents["statistics"] = JSON::Any.new({
-        "total_users"   => JSON::Any.new(Account.all.size.to_i64),
-        "total_actors"  => JSON::Any.new(ActivityPub::Actor.all.size.to_i64),
-        "total_objects" => JSON::Any.new(ActivityPub::Object.all.size.to_i64),
+        "total_users"   => JSON::Any.new(Account.count.to_i64),
+        "max_actor_id"  => JSON::Any.new(ActivityPub::Actor.scalar("SELECT COALESCE(MAX(id), 0) FROM actors").as(Int64)),
+        "max_object_id" => JSON::Any.new(ActivityPub::Object.scalar("SELECT COALESCE(MAX(id), 0) FROM objects").as(Int64)),
       })
 
       contents

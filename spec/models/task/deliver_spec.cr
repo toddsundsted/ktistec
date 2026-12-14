@@ -58,7 +58,7 @@ Spectator.describe Task::Deliver do
   describe "#recipients" do
     it "persists recipients across save and reload" do
       task = described_class.new(sender: sender.save, activity: activity.save, recipients: ["https://example/recipient"]).save
-      expect(described_class.find(task.id).recipients).to eq(["https://example/recipient"])
+      expect(described_class.find(task.id).recipients).to eq(["https://example/recipient"]) # ameba:disable Ktistec/PreferReloadInSpecs
     end
 
     it "returns an empty array when no recipients are stored" do

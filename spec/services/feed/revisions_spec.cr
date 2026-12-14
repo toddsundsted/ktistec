@@ -14,7 +14,7 @@ Spectator.describe Feed::Revisions do
       before_each { feed.version.assign(revision: "0").save }
 
       it "moves the feed to a new version" do
-        expect { described_class.update }.to change { Feed.find(feed.id).version_id }
+        expect { described_class.update }.to change { feed.reload!.version_id }
       end
 
       it "backfills the feed" do
@@ -29,7 +29,7 @@ Spectator.describe Feed::Revisions do
       before_each { feed.version.assign(revision: "0").save }
 
       it "moves the feed to a new version" do
-        expect { described_class.update }.to change { Feed.find(feed.id).version_id }
+        expect { described_class.update }.to change { feed.reload!.version_id }
       end
 
       it "does not backfill the draft" do

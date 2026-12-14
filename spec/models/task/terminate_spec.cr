@@ -122,21 +122,23 @@ Spectator.describe Task::Terminate do
 
         before_each { actor.delete! }
 
-        let(terminate) { Task::Terminate.find(subject.save.id) }
+        subject { super.save.reload! }
+
+        pre_condition { expect(subject.@subject).to be_nil, "actor must not be cached" }
 
         it "destroys the account" do
-          expect { terminate.perform }
+          expect { subject.perform }
             .to change { Account.count(iri: actor.iri) }.by(-1)
         end
 
         it "does not create a delete activity" do
-          expect { terminate.perform }
+          expect { subject.perform }
             .not_to change { ActivityPub::Activity::Delete.count(object_iri: actor.iri) }
         end
 
         it "does not reschedule itself" do
-          expect { terminate.perform }
-            .not_to change { terminate.next_attempt_at }
+          expect { subject.perform }
+            .not_to change { subject.next_attempt_at }
         end
       end
     end

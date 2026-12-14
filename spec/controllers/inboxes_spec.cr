@@ -781,7 +781,7 @@ Spectator.describe InboxesController do
 
           it "updates the actor's public key" do
             expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-              .to change { ActivityPub::Actor.find(other.id).pem_public_key }
+              .to change { other.reload!.pem_public_key }
           end
 
           it "is successful" do
@@ -815,7 +815,7 @@ Spectator.describe InboxesController do
 
           it "updates the actor's public key" do
             expect { post "/actors/#{actor.username}/inbox", headers, json_ld }
-              .to change { ActivityPub::Actor.find(other.id).pem_public_key }
+              .to change { other.reload!.pem_public_key }
           end
 
           it "does not retrieve the activity from the origin" do
@@ -2149,7 +2149,7 @@ Spectator.describe InboxesController do
 
         it "updates the saved object" do
           expect { post "/actors/#{actor.username}/inbox", headers, update.to_json_ld(true) }
-            .to change { note.class.find(note.id).content }.to("content")
+            .to change { note.reload!.content }.to("content")
         end
 
         it "succeeds" do

@@ -1892,12 +1892,12 @@ Spectator.describe ObjectsController do
 
         it "updates the existing draft" do
           post "/remote/objects/#{visible.id}/quote", FORM_DATA, "content=updated&quote=#{URI.encode_www_form(visible.iri)}&object=#{URI.encode_www_form(post.iri)}"
-          expect(ActivityPub::Object.find(post.id).source.try(&.content)).to eq("updated")
+          expect(post.reload!.source.try(&.content)).to eq("updated")
         end
 
         it "updates the existing draft" do
           post "/remote/objects/#{visible.id}/quote", JSON_DATA, %Q|{"content":"updated","quote":"#{visible.iri}","object":"#{post.iri}"}|
-          expect(ActivityPub::Object.find(post.id).source.try(&.content)).to eq("updated")
+          expect(post.reload!.source.try(&.content)).to eq("updated")
         end
 
         context "with an existing quote request" do
@@ -2265,7 +2265,7 @@ Spectator.describe ObjectsController do
       pre_condition { expect(request.status.authorization_unresolved?).to be_true }
 
       it "does not publish the post" do
-        expect { post "/objects/#{quote_post.uid}/quote/verify" }.not_to change { ActivityPub::Object.find(quote_post.id).published }
+        expect { post "/objects/#{quote_post.uid}/quote/verify" }.not_to change { quote_post.reload!.published }
       end
 
       context "given an authorization" do
@@ -2275,11 +2275,11 @@ Spectator.describe ObjectsController do
         before_each { HTTP::Client.objects << authorization }
 
         it "publishes the post" do
-          expect { post "/objects/#{quote_post.uid}/quote/verify" }.to change { ActivityPub::Object.find(quote_post.id).published }
+          expect { post "/objects/#{quote_post.uid}/quote/verify" }.to change { quote_post.reload!.published }
         end
 
         it "applies the authorization" do
-          expect { post "/objects/#{quote_post.uid}/quote/verify" }.to change { ActivityPub::Object.find(quote_post.id).quote_authorization_iri }.to(authorization_iri)
+          expect { post "/objects/#{quote_post.uid}/quote/verify" }.to change { quote_post.reload!.quote_authorization_iri }.to(authorization_iri)
         end
 
         it "suceeds" do

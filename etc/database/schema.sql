@@ -105,6 +105,7 @@ INSERT INTO migrations VALUES(20261014215422,'move-feed-tasks-under-feed');
 INSERT INTO migrations VALUES(20261019065700,'add-revision-to-feed-versions');
 INSERT INTO migrations VALUES(20261111211151,'add-timeline-feed-to-accounts');
 INSERT INTO migrations VALUES(20261117081708,'add-feed-index-on-relationships');
+INSERT INTO migrations VALUES(20261204234401,'add-canonical-index-on-relationships');
 CREATE TABLE accounts (
     id integer PRIMARY KEY AUTOINCREMENT,
     created_at datetime NOT NULL,
@@ -451,6 +452,9 @@ CREATE INDEX idx_quote_decisions_interaction_target_iri_interacting_object_iri
     ON quote_decisions (interaction_target_iri, interacting_object_iri);
 CREATE UNIQUE INDEX idx_quote_decisions_quote_authorization_iri
     ON quote_decisions (quote_authorization_iri);
+CREATE INDEX idx_relationships_canonical_id
+    ON relationships (id ASC)
+    WHERE type = 'Relationship::Content::Canonical';
 CREATE INDEX idx_relationships_created_at
     ON relationships (created_at DESC);
 CREATE INDEX idx_relationships_feed_from_iri_type_created_at

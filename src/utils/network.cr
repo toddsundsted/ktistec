@@ -444,11 +444,7 @@ module Ktistec
               break
             end
           when 401
-            # deliberately transient: Mastodon's authorized fetch
-            # returns 401 when it cannot verify the fetcher's
-            # signature, which includes failing to fetch our key on
-            # their side -- so a 401 is not reliably a refusal
-            error_class = TransientError
+            error_class = RefusedError
             message = "Unauthorized [#{status_code}]"
             break
           when 403
@@ -714,7 +710,7 @@ module Ktistec
     class NotFoundError < PermanentError
     end
 
-    # Raised when the response status is 403.
+    # Raised when the response status is 401 or 403.
     #
     class RefusedError < PermanentError
     end

@@ -197,6 +197,10 @@ Spectator.describe Ktistec::Network do
         expect { described_class.get(key_pair, "https://external/returns-410") }.to raise_error(Ktistec::Network::NotFoundError)
       end
 
+      it "raises RefusedError when the origin requires authorization" do
+        expect { described_class.get(key_pair, "https://external/returns-401") }.to raise_error(Ktistec::Network::RefusedError)
+      end
+
       it "raises RefusedError when the origin denies access" do
         expect { described_class.get(key_pair, "https://external/returns-403") }.to raise_error(Ktistec::Network::RefusedError)
       end
@@ -233,10 +237,6 @@ Spectator.describe Ktistec::Network do
 
       it "raises TransientError when the client cannot reconnect" do
         expect { described_class.get(key_pair, "https://external/reconnect-error") }.to raise_error(Ktistec::Network::TransientError)
-      end
-
-      it "raises TransientError when the origin requires authorization" do
-        expect { described_class.get(key_pair, "https://external/returns-401") }.to raise_error(Ktistec::Network::TransientError)
       end
     end
 

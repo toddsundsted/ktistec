@@ -3489,6 +3489,16 @@ Spectator.describe InboxesController do
                 expect(response.status_code).to eq(200)
               end
 
+              context "but the fetch of the Like fails transiently" do
+                let_build(:like, actor: lemmy_user, object: object, iri: "https://lemmy.world/activities/like/timeout-error")
+
+                it "returns 502" do
+                  post "/actors/#{actor.username}/inbox", headers, wrapped_json
+                  expect(JSON.parse(response.body)["msg"]).to eq("can't be verified")
+                  expect(response.status_code).to eq(502)
+                end
+              end
+
               context "and the voter is on the community's origin" do
                 let_create(:actor, named: :voter, iri: "https://lemmy.ml/u/voter")
                 let_build(:like, actor: voter, object: object)
@@ -3624,6 +3634,16 @@ Spectator.describe InboxesController do
               it "is successful" do
                 post "/actors/#{actor.username}/inbox", headers, wrapped_json
                 expect(response.status_code).to eq(200)
+              end
+
+              context "but the fetch of the Dislike fails transiently" do
+                let_build(:dislike, actor: lemmy_user, object: object, iri: "https://lemmy.world/activities/dislike/timeout-error")
+
+                it "returns 502" do
+                  post "/actors/#{actor.username}/inbox", headers, wrapped_json
+                  expect(JSON.parse(response.body)["msg"]).to eq("can't be verified")
+                  expect(response.status_code).to eq(502)
+                end
               end
 
               context "and the voter is on the community's origin" do
@@ -3792,6 +3812,16 @@ Spectator.describe InboxesController do
                   expect(response.status_code).to eq(200)
                 end
 
+                context "but the fetch of the Undo fails transiently" do
+                  let_build(:undo, actor: lemmy_user, object: activity, iri: "https://lemmy.world/activities/undo/timeout-error")
+
+                  it "returns 502" do
+                    post "/actors/#{actor.username}/inbox", headers, wrapped_json
+                    expect(JSON.parse(response.body)["msg"]).to eq("can't be verified")
+                    expect(response.status_code).to eq(502)
+                  end
+                end
+
                 context "and the voter is on the community's origin" do
                   let_create(:actor, named: :voter, iri: "https://lemmy.ml/u/voter")
                   let_create(:like, named: :activity, actor: voter, object: object)
@@ -3870,6 +3900,16 @@ Spectator.describe InboxesController do
                 it "is successful" do
                   post "/actors/#{actor.username}/inbox", headers, wrapped_json
                   expect(response.status_code).to eq(200)
+                end
+
+                context "but the fetch of the Undo fails transiently" do
+                  let_build(:undo, actor: lemmy_user, object: activity, iri: "https://lemmy.world/activities/undo/timeout-error")
+
+                  it "returns 502" do
+                    post "/actors/#{actor.username}/inbox", headers, wrapped_json
+                    expect(JSON.parse(response.body)["msg"]).to eq("can't be verified")
+                    expect(response.status_code).to eq(502)
+                  end
                 end
 
                 context "and the voter is on the community's origin" do

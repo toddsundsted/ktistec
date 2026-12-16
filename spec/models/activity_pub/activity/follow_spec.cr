@@ -80,6 +80,29 @@ Spectator.describe ActivityPub::Activity::Follow do
     end
   end
 
+  describe "#make_undo_activity" do
+    let_build(:actor)
+    let_build(:actor, named: :object)
+
+    before_each { subject.assign(actor: actor, object: object, to: nil) }
+
+    it "addresses (to) the followed actor" do
+      expect(subject.make_undo_activity.to).to eq([object.iri])
+    end
+
+    context "given a subject with cc and audience" do
+      before_each { subject.assign(cc: ["cc_iri"], audience: ["audience_iri"]) }
+
+      it "does not copy the subject's cc" do
+        expect(subject.make_undo_activity.cc).to eq([] of String)
+      end
+
+      it "does not copy the subject's audience" do
+        expect(subject.make_undo_activity.audience).to be_nil
+      end
+    end
+  end
+
   context "validations" do
     let_build(:actor)
     let_build(:actor, named: :object, inbox: nil)

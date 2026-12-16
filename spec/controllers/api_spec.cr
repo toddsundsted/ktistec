@@ -1932,6 +1932,11 @@ Spectator.describe APIController do
           expect(response.status_code).to eq(200)
         end
 
+        it "addresses the undo like the announce" do
+          post "/api/v1/statuses/#{object.id}/unreblog", headers: json_bearer_headers(access_token.token)
+          expect(ActivityPub::Activity::Undo.find(actor_iri: account.actor.iri).to).to eq(announce.to)
+        end
+
         it "returns reblogged as false" do
           post "/api/v1/statuses/#{object.id}/unreblog", headers: json_bearer_headers(access_token.token)
           json = JSON.parse(response.body)
@@ -2471,6 +2476,11 @@ Spectator.describe APIController do
 
         before_each do
           actor.follow(other, confirmed: true, visible: false).save
+        end
+
+        it "addresses the followed actor" do
+          post "/api/v1/accounts/#{other.id}/unfollow", headers: json_bearer_headers(access_token.token)
+          expect(ActivityPub::Activity::Undo.find(actor_iri: actor.iri).to).to eq([other.iri])
         end
 
         it "sets following to false" do

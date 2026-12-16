@@ -151,6 +151,60 @@ Spectator.describe ActivityPub::Activity do
     end
   end
 
+  describe "#make_undo_activity" do
+    let_build(:actor)
+
+    subject do
+      described_class.new(
+        iri: "https://test.test/activities/activity",
+        actor: actor,
+        to: ["to_iri"],
+        cc: ["cc_iri"],
+        audience: ["audience_iri"],
+      )
+    end
+
+    it "instantiates an undo activity for the subject" do
+      expect(subject.make_undo_activity).to be_a(ActivityPub::Activity::Undo)
+    end
+
+    it "assigns the subject's actor as the actor" do
+      expect(subject.make_undo_activity.actor).to eq(actor)
+    end
+
+    it "assigns the subject as the object" do
+      expect(subject.make_undo_activity.object).to eq(subject)
+    end
+
+    it "copies the subject's to" do
+      expect(subject.make_undo_activity.to).to eq(["to_iri"])
+    end
+
+    it "copies the subject's cc" do
+      expect(subject.make_undo_activity.cc).to eq(["cc_iri"])
+    end
+
+    it "copies the subject's audience" do
+      expect(subject.make_undo_activity.audience).to eq(["audience_iri"])
+    end
+
+    context "given a subject that is visible" do
+      before_each { subject.assign(visible: true) }
+
+      it "is visible" do
+        expect(subject.make_undo_activity.visible).to be_true
+      end
+    end
+
+    context "given a subject that is not visible" do
+      before_each { subject.assign(visible: false) }
+
+      it "is not visible" do
+        expect(subject.make_undo_activity.visible).to be_false
+      end
+    end
+  end
+
   describe "#to_json_ld" do
     it "renders an identical instance" do
       activity = described_class.from_json_ld(json)

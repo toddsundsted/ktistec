@@ -496,7 +496,12 @@ class APIController
       unauthorized "api/error", error: "The access token is invalid"
     end
 
-    params = normalize_params(env.params.body.presence || env.params.json)
+    params =
+      begin
+        normalize_params(env.params.body.presence || env.params.json)
+      rescue Kemal::Exceptions::BadRequest
+        bad_request "api/error", error: "Invalid request body"
+      end
 
     unless (status_text = params["status"]?.try(&.as(String)).presence)
       unprocessable_entity "api/error", error: "Status can't be blank"
@@ -755,7 +760,13 @@ class APIController
       unprocessable_entity "api/error", error: "You have already voted on this poll"
     end
 
-    params = normalize_params(env.params.body.presence || env.params.json)
+    params =
+      begin
+        normalize_params(env.params.body.presence || env.params.json)
+      rescue Kemal::Exceptions::BadRequest
+        bad_request "api/error", error: "Invalid request body"
+      end
+
     choices = params["choices[]"]? || params["choices"]?
     indices =
       case choices

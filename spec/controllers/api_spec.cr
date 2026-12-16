@@ -1762,6 +1762,11 @@ Spectator.describe APIController do
         post "/api/v1/statuses", headers: json_bearer_headers(access_token.token), body: {"status" => ""}.to_json
         expect(response.status_code).to eq(422)
       end
+
+      it "returns 400 when JSON is malformed" do
+        post "/api/v1/statuses", headers: json_bearer_headers(access_token.token), body: "{not json"
+        expect(response.status_code).to eq(400)
+      end
     end
   end
 
@@ -2216,6 +2221,11 @@ Spectator.describe APIController do
       it "returns 422" do
         post "/api/v1/polls/#{poll.id}/votes", headers: json_bearer_headers(access_token.token), body: {"choices" => [99]}.to_json
         expect(response.status_code).to eq(422)
+      end
+
+      it "returns 400" do
+        post "/api/v1/polls/#{poll.id}/votes", headers: json_bearer_headers(access_token.token), body: "{not json"
+        expect(response.status_code).to eq(400)
       end
 
       context "with form-encoded body" do

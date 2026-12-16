@@ -1,4 +1,5 @@
 require "../../../../src/models/activity_pub/activity/undo"
+require "../../../../src/models/activity_pub/activity/announce"
 require "../../../../src/models/activity_pub/activity/follow"
 
 require "../../../spec_helper/base"
@@ -54,6 +55,16 @@ Spectator.describe ActivityPub::Activity::Undo do
 
     it "recursively serializes the object" do
       expect(subject.dig("object").as_h?).to be_truthy
+    end
+
+    context "given an announce" do
+      let_create(:announce, actor: undo.actor)
+
+      before_each { undo.assign(object: announce).save }
+
+      it "links to the announced post" do
+        expect(subject.dig("object", "object")).to eq(announce.object_iri)
+      end
     end
   end
 end

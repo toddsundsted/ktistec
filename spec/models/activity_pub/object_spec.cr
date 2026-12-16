@@ -1329,6 +1329,7 @@ Spectator.describe ActivityPub::Object do
         attributed_to: attributed_to,
         to: ["to_iri"],
         cc: ["cc_iri"],
+        audience: ["audience_iri"],
       )
     end
 
@@ -1350,6 +1351,26 @@ Spectator.describe ActivityPub::Object do
 
     it "copies the subject's cc" do
       expect(subject.make_delete_activity.cc).to eq(["cc_iri"])
+    end
+
+    it "copies the subject's audience" do
+      expect(subject.make_delete_activity.audience).to eq(["audience_iri"])
+    end
+
+    context "given a subject that is visible" do
+      before_each { subject.assign(visible: true) }
+
+      it "is visible" do
+        expect(subject.make_delete_activity.visible).to be_true
+      end
+    end
+
+    context "given a subject that is not visible" do
+      before_each { subject.assign(visible: false) }
+
+      it "is not visible" do
+        expect(subject.make_delete_activity.visible).to be_false
+      end
     end
   end
 

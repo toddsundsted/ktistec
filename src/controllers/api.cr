@@ -58,7 +58,7 @@ class APIController
         json = JSON.parse(body)
       rescue JSON::ParseException
         Log.debug { "Invalid JSON" }
-        bad_request "Invalid JSON"
+        bad_request "api/error", error: "Invalid JSON"
       end
 
       client_name = json["client_name"]?.try(&.as_s?) || ""
@@ -98,7 +98,7 @@ class APIController
 
     unless (redirect_uris + [client_name, scopes, website].compact).all?(&.valid_encoding?)
       Log.debug { "Invalid UTF-8" }
-      bad_request "Invalid UTF-8"
+      bad_request "api/error", error: "Invalid UTF-8"
     end
 
     Log.trace { "apps[POST]: client_name=#{client_name}, redirect_uris=#{redirect_uris}, scopes=#{scopes}" }
@@ -147,7 +147,7 @@ class APIController
       begin
         normalize_params(env.params.body.presence || env.params.json)
       rescue Kemal::Exceptions::BadRequest
-        bad_request "Invalid request body"
+        bad_request "api/error", error: "Invalid request body"
       end
 
     files = env.params.files.presence if env.multipart?

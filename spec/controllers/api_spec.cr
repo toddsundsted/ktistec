@@ -121,6 +121,12 @@ Spectator.describe APIController do
           post "/api/v1/apps", headers: JSON_HEADERS, body: body
           expect(response.status_code).to eq(400)
         end
+
+        it "returns error message" do
+          post "/api/v1/apps", headers: JSON_HEADERS, body: body
+          json = JSON.parse(response.body)
+          expect(json).to eq({"error" => "Invalid UTF-8"})
+        end
       end
     end
 
@@ -303,6 +309,12 @@ Spectator.describe APIController do
       it "returns 400" do
         post "/api/v1/apps", headers: JSON_HEADERS, body: body
         expect(response.status_code).to eq(400)
+      end
+
+      it "returns error message" do
+        post "/api/v1/apps", headers: JSON_HEADERS, body: body
+        json = JSON.parse(response.body)
+        expect(json).to eq({"error" => "Invalid JSON"})
       end
     end
   end
@@ -704,6 +716,12 @@ Spectator.describe APIController do
           it "returns 400" do
             patch "/api/v1/accounts/update_credentials", headers: headers, body: "{not json"
             expect(response.status_code).to eq(400)
+          end
+
+          it "returns error message" do
+            patch "/api/v1/accounts/update_credentials", headers: headers, body: "{not json"
+            body = JSON.parse(response.body)
+            expect(body).to eq({"error" => "Invalid request body"})
           end
         end
       end

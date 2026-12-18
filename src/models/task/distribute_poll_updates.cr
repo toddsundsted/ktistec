@@ -16,6 +16,7 @@ class Task
     CHECK_INTERVAL = 10.minutes
 
     def perform
+      return if question(include_deleted: true).deleted?
       if question.local?
         begin
           distribute_update

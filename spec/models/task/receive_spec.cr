@@ -91,6 +91,17 @@ Spectator.describe Task::Receive do
         expect { subject.perform }.to change { ActivityPub::Actor.find?(iri: quote.attributed_to.iri) }
       end
 
+      context "and the post's author has been deleted" do
+        before_each do
+          subject.assign(receiver: receiver.save, activity: activity.save).save
+          post.attributed_to.delete!
+        end
+
+        it "does not raise an error" do
+          expect { subject.reload!.perform }.not_to raise_error
+        end
+      end
+
       context "and the quoted object cannot be fetched" do
         before_each do
           post.assign(quote_iri: "https://remote/objects/missing").save
@@ -212,14 +223,43 @@ Spectator.describe Task::Receive do
       end
     end
 
-    context "given a recipient that fails transiently" do
-      let_create!(:actor, named: :recipient, iri: "https://remote/actors/recipient", inbox: "https://remote/returns-503")
+    context "given a recipient" do
+      let_create!(:actor, named: :recipient, iri: "https://remote/actors/recipient", inbox: "https://remote/actors/recipient/inbox")
 
-      before_each { subject.recipients = [recipient.iri] }
+      before_each do
+        subject.recipients = [recipient.iri]
+        subject.assign(receiver: receiver.save, activity: activity.save).save
+      end
 
-      it "schedules a retry" do
-        subject.perform
-        expect(subject.next_attempt_at).not_to be_nil
+      it "delivers the activity" do
+        subject.reload!.perform
+        expect(HTTP::Client.requests).to have("POST https://remote/actors/recipient/inbox")
+      end
+
+      context "and the activity has been undone" do
+        before_each { activity.undo! }
+
+        it "does not deliver the activity" do
+          subject.reload!.perform
+          expect(HTTP::Client.requests).not_to have("POST https://remote/actors/recipient/inbox")
+        end
+      end
+
+      context "and the receiver has been deleted" do
+        before_each { receiver.delete! }
+
+        it "does not raise an error" do
+          expect { subject.reload!.perform }.not_to raise_error
+        end
+      end
+
+      context "that fails transiently" do
+        before_each { recipient.assign(inbox: "https://remote/returns-503").save }
+
+        it "schedules a retry" do
+          subject.reload!.perform
+          expect(subject.next_attempt_at).not_to be_nil
+        end
       end
     end
   end

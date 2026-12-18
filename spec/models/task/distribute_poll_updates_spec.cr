@@ -64,6 +64,17 @@ Spectator.describe Task::DistributePollUpdates do
         expect(distribute_poll_updates_task.next_attempt_at).not_to be_nil
       end
 
+      context "and the question has been deleted" do
+        before_each do
+          distribute_poll_updates_task.save
+          question.delete!
+        end
+
+        it "does not raise an error" do
+          expect { distribute_poll_updates_task.reload!.perform }.not_to raise_error
+        end
+      end
+
       context "with votes" do
         vote(1, voter1, "Option A")
         vote(2, voter2, "Option B")

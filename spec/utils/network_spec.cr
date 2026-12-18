@@ -11,7 +11,15 @@ module Ktistec
       previous_def
     end
 
+    def status_and_reason(status_code, body)
+      previous_def
+    end
+
     def read_strict_capped(io : IO, max : Int32, url, deadline : Time::Instant? = nil) : String
+      previous_def
+    end
+
+    def read_capped(io : IO, max : Int32, deadline : Time::Instant? = nil) : String
       previous_def
     end
   end
@@ -384,6 +392,24 @@ Spectator.describe Ktistec::Network do
     end
   end
 
+  describe "#status_and_reason" do
+    it "joins the status and the reason" do
+      expect(described_class.status_and_reason(400, "not present")).to eq("[400] not present")
+    end
+
+    it "keeps the reason on one line" do
+      expect(described_class.status_and_reason(400, "not\r\npresent\rhere\e[31mnow")).to eq("[400] not present here [31mnow")
+    end
+
+    it "shortens the reason" do
+      expect(described_class.status_and_reason(400, "x" * 201)).to eq("[400] #{"x" * 200}")
+    end
+
+    it "omits an empty reason" do
+      expect(described_class.status_and_reason(200, "")).to eq("[200]")
+    end
+  end
+
   describe "#read_strict_capped" do
     it "reads the body" do
       expect(described_class.read_strict_capped(IO::Memory.new("content"), 1024, "https://external/")).to eq("content")
@@ -394,6 +420,21 @@ Spectator.describe Ktistec::Network do
 
       it "fails" do
         expect { described_class.read_strict_capped(IO::Memory.new("content"), 1024, "https://external/", deadline: deadline) }
+          .to raise_error(Ktistec::Network::DeadlineExceeded, /Deadline exceeded/)
+      end
+    end
+  end
+
+  describe "#read_capped" do
+    it "reads the body up to the cap" do
+      expect(described_class.read_capped(IO::Memory.new("content"), 4)).to eq("cont")
+    end
+
+    context "given a deadline that has passed" do
+      let(deadline) { Time.instant - 1.second }
+
+      it "fails" do
+        expect { described_class.read_capped(IO::Memory.new("content"), 1024, deadline: deadline) }
           .to raise_error(Ktistec::Network::DeadlineExceeded, /Deadline exceeded/)
       end
     end

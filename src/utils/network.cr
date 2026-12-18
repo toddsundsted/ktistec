@@ -411,6 +411,7 @@ module Ktistec
           status_code = 0
           response_headers = HTTP::Headers.new
           body_capped = ""
+          reason = ""
           client.get(uri.request_target, request_headers) do |response|
             status_code = response.status_code
             response_headers = response.headers
@@ -421,14 +422,16 @@ module Ktistec
               if (io = response.body_io?)
                 body_capped = read_strict_capped(io, max_bytes, url, deadline)
               end
+            elsif key_pair && status_code.in?(Ktistec::Signature::RETRY_STATUSES) && (io = response.body_io?)
+              reason = read_capped(io, MAX_POST_RESPONSE_BYTES, deadline)
             end
           end
           if key_pair && format == first && status_code.in?(Ktistec::Signature::RETRY_STATUSES)
-            Log.info { "GET #{url} rejected #{format} signature [#{status_code}]; retrying with #{second}" }
+            Log.info { "GET #{url} signed with #{format} returned #{status_and_reason(status_code, reason)}; retrying with #{second}" }
             format = second
             next
           elsif format == second
-            Log.info { "GET #{url} returned [#{status_code}] after retrying with #{second}" }
+            Log.info { "GET #{url} returned #{status_and_reason(status_code, reason)} after retrying with #{second}" }
             format = first
           end
           case status_code
@@ -511,33 +514,6 @@ module Ktistec
       raise error_class.new(message)
     end
 
-    # Reads up to `max` bytes from `io` into a String. Raises if `io`
-    # has more bytes available past the limit, or if the bytes are
-    # not valid UTF-8.
-    #
-    # Rechecks `deadline` between reads.
-    #
-    private def read_strict_capped(io : IO, max : Int32, url, deadline : Time::Instant? = nil) : String
-      buf = IO::Memory.new
-      buffer = Bytes.new(IO::DEFAULT_BUFFER_SIZE)
-      remaining = max + 1
-      while remaining > 0
-        bounded(READ_TIMEOUT, deadline)
-        len = io.read(buffer[0, Math.min(buffer.size, remaining)])
-        break if len == 0
-        buf.write(buffer[0, len])
-        remaining -= len
-      end
-      if buf.bytesize > max
-        raise PermanentError.new("Response body too large [>#{max} bytes]: #{url}")
-      end
-      body = buf.to_s
-      unless body.valid_encoding?
-        raise PermanentError.new("Invalid UTF-8: #{url}")
-      end
-      body
-    end
-
     # :ditto:
     def get(key_pair, url, headers = HTTP::Headers.new, attempts = 10, *, max_bytes : Int32 = MAX_GET_RESPONSE_BYTES, deadline : Time::Instant? = nil, &)
       yield get(key_pair, url, headers, attempts, max_bytes: max_bytes, deadline: deadline)
@@ -596,9 +572,9 @@ module Ktistec
       first, second = Ktistec::Signature::FORMATS
       response = post_signed(first, key_pair, url, body, content_type, headers)
       if response.status_code.in?(Ktistec::Signature::RETRY_STATUSES)
-        Log.info { "POST #{url} rejected #{first} signature [#{response.status_code}]; retrying with #{second}" }
+        Log.info { "POST #{url} signed with #{first} returned #{status_and_reason(response.status_code, response.body)}; retrying with #{second}" }
         response = post_signed(second, key_pair, url, body, content_type, headers)
-        Log.info { "POST #{url} returned [#{response.status_code}] after retrying with #{second}" }
+        Log.info { "POST #{url} returned #{status_and_reason(response.status_code, response.body)} after retrying with #{second}" }
       end
       response
     end
@@ -678,12 +654,54 @@ module Ktistec
       request_headers
     end
 
-    # Reads up to `max` bytes from `io` into a new String, leaving any
-    # remaining bytes unread.
+    # Describes a response on one line, for logging.
     #
-    private def read_capped(io : IO, max : Int32) : String
+    private def status_and_reason(status_code, body)
+      reason = body[0, 200].gsub(/[[:cntrl:]]+/, " ")
+      "[#{status_code}] #{reason}".rstrip
+    end
+
+    # Reads up to `max` bytes from `io` into a new String. Raises if
+    # `io` has more bytes available past the limit, or if the bytes
+    # are not valid UTF-8.
+    #
+    # Rechecks `deadline` between reads.
+    #
+    private def read_strict_capped(io : IO, max : Int32, url, deadline : Time::Instant? = nil) : String
       buf = IO::Memory.new
-      IO.copy(io, buf, max)
+      buffer = Bytes.new(IO::DEFAULT_BUFFER_SIZE)
+      remaining = max + 1
+      while remaining > 0
+        bounded(READ_TIMEOUT, deadline)
+        len = io.read(buffer[0, Math.min(buffer.size, remaining)])
+        break if len == 0
+        buf.write(buffer[0, len])
+        remaining -= len
+      end
+      if buf.bytesize > max
+        raise PermanentError.new("Response body too large [>#{max} bytes]: #{url}")
+      end
+      body = buf.to_s
+      unless body.valid_encoding?
+        raise PermanentError.new("Invalid UTF-8: #{url}")
+      end
+      body
+    end
+
+    # Reads up to `max` bytes from `io` into a new String, leaving any
+    # remaining bytes unread. Replaces bytes that are not valid UTF-8.
+    #
+    # Rechecks `deadline` between reads.
+    #
+    private def read_capped(io : IO, max : Int32, deadline : Time::Instant? = nil) : String
+      buf = IO::Memory.new
+      buffer = Bytes.new(max)
+      while buf.bytesize < max
+        bounded(READ_TIMEOUT, deadline)
+        len = io.read(buffer[0, max - buf.bytesize])
+        break if len == 0
+        buf.write(buffer[0, len])
+      end
       buf.to_s.scrub
     end
 

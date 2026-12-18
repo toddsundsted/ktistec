@@ -64,6 +64,7 @@ class Task
     end
 
     def perform
+      return if source(include_deleted: true).deleted?
       return if actor(include_deleted: true).deleted?
       instance =
         begin

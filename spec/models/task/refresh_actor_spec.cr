@@ -128,6 +128,18 @@ Spectator.describe Task::RefreshActor do
       end
     end
 
+    context "when the source has been deleted" do
+      before_each do
+        actor.up!
+        subject.save
+        source.delete!
+      end
+
+      it "does not mark the actor as down" do
+        expect { subject.reload!.perform }.not_to change { actor.reload!.down? }.from(false)
+      end
+    end
+
     context "when the actor claims a verifiable handle" do
       let(claimed) { "#{actor.username}@remote" }
 

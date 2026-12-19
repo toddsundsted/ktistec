@@ -1419,6 +1419,7 @@ module ActivityPub
         iri: "#{Ktistec.host}/activities/#{Ktistec::Util.id}",
         actor: self,
         object: self,
+        visible: true,
         to: ["https://www.w3.org/ns/activitystreams#Public"],
         cc: [followers, following].compact,
       )

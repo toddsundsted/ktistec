@@ -16,6 +16,7 @@ class Task
 
     def perform
       return unless recipient? && activity?
+      return if activity.actor(include_deleted: true).deleted?
 
       account = Account.find?(iri: recipient.iri)
       return unless account

@@ -16,6 +16,7 @@ class Task
     CHECK_INTERVAL = 10.minutes
 
     def perform
+      return if question(include_deleted: true).deleted?
       if question.local?
         begin
           distribute_update
@@ -77,22 +78,13 @@ class Task
         actor: actor,
         object: question,
         published: Time.utc,
-        to: recipients_to,
-        cc: recipients_cc,
+        visible: question.visible,
+        to: question.to,
+        cc: question.cc,
+        audience: question.audience,
       ).save
 
-      OutboxActivityProcessor.process(account, activity)
-    end
-
-    private def recipients_to : Array(String)
-      original_to = question.to || [] of String
-      voter_iris = question.voters.map(&.iri)
-
-      (original_to + voter_iris).uniq
-    end
-
-    private def recipients_cc : Array(String)
-      question.cc || [] of String
+      OutboxActivityProcessor.process(account, activity, deliver_to: question.voters.map(&.iri))
     end
 
     def path_to

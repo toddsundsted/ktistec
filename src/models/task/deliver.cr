@@ -25,6 +25,8 @@ class Task
     end
 
     def perform
+      activity = self.activity(include_undone: true)
+      return if activity.undone?
       transfer activity, from: sender
     end
   end

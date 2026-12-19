@@ -193,35 +193,20 @@ class OutboxesController
       unless object.actor? == account.actor
         bad_request
       end
-      to = [] of String
-      cc = [] of String
-      audience = nil
       case object
       when ActivityPub::Activity::Announce, ActivityPub::Activity::Like, ActivityPub::Activity::Dislike
-        # mirror the addressing of the activity being undone so every
-        # recipient that saw the original also sees the retraction.
-        to.concat(object.to || [] of String)
-        cc.concat(object.cc || [] of String)
-        audience = object.audience
+        # no additional checks
       when ActivityPub::Activity::Follow
         unless (followed = object.object?(include_deleted: true))
           bad_request
         end
-        to << followed.iri
         unless Relationship::Social::Follow.find?(actor: object.actor, object: followed)
           bad_request
         end
       else
         bad_request
       end
-      activity = ActivityPub::Activity::Undo.new(
-        iri: "#{host}/activities/#{id}",
-        actor: account.actor,
-        object: object,
-        to: to,
-        cc: cc,
-        audience: audience,
-      )
+      activity = object.make_undo_activity
     when "Delete"
       if (iri = object_iri)
         if (object = ActivityPub::Object.find?(iri, include_special: true))

@@ -28,7 +28,7 @@ module ActorUpdateDistributor
       return
     end
     activity.save
-    OutboxActivityProcessor.process(account, activity, deliver_task_class)
+    OutboxActivityProcessor.process(account, activity, deliver_task_class: deliver_task_class)
   rescue ex
     Log.warn(exception: ex) { "failed to distribute actor update for #{account.actor.iri}" }
   end

@@ -67,14 +67,35 @@ Spectator.describe Task::Deliver do
   end
 
   describe "#perform" do
-    context "given a recipient that fails transiently" do
-      let_create!(:actor, named: :recipient, iri: "https://remote/actors/recipient", inbox: "https://remote/returns-503")
+    context "given a recipient" do
+      let_create!(:actor, named: :recipient, iri: "https://remote/actors/recipient", inbox: "https://remote/actors/recipient/inbox")
 
-      before_each { subject.recipients = [recipient.iri] }
+      before_each do
+        subject.recipients = [recipient.iri]
+        subject.assign(sender: sender.save, activity: activity.save).save
+      end
 
-      it "schedules a retry" do
-        subject.perform
-        expect(subject.next_attempt_at).not_to be_nil
+      it "delivers the activity" do
+        subject.reload!.perform
+        expect(HTTP::Client.requests).to have("POST https://remote/actors/recipient/inbox")
+      end
+
+      context "and the activity has been undone" do
+        before_each { activity.undo! }
+
+        it "does not deliver the activity" do
+          subject.reload!.perform
+          expect(HTTP::Client.requests).not_to have("POST https://remote/actors/recipient/inbox")
+        end
+      end
+
+      context "that fails transiently" do
+        before_each { recipient.assign(inbox: "https://remote/returns-503").save }
+
+        it "schedules a retry" do
+          subject.reload!.perform
+          expect(subject.next_attempt_at).not_to be_nil
+        end
       end
     end
   end

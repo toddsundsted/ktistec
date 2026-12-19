@@ -743,6 +743,10 @@ Spectator.describe ActivityPub::Actor do
     it "addresses (cc) the subject's followers and following" do
       expect(subject.make_delete_activity.cc).to contain_exactly("followers", "following")
     end
+
+    it "is visible" do
+      expect(subject.make_delete_activity.visible).to be_true
+    end
   end
 
   describe "#down?" do

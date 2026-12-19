@@ -106,6 +106,7 @@ class Task
     # fetches/network requests for new objects.
     #
     def perform(maximum = 100)
+      return if source(include_deleted: true).deleted?
       # notify subscribers when the task starts running, because the
       # transition to `running = true` does not trigger a lifecycle
       # callback.

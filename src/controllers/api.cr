@@ -609,14 +609,7 @@ class APIController
     actor = account.actor
 
     if (like = actor.find_like_for(object))
-      undo = ActivityPub::Activity::Undo.new(
-        iri: "#{host}/activities/#{id}",
-        actor: actor,
-        object: like,
-        to: like.to || [] of String,
-        cc: like.cc || [] of String,
-        audience: like.audience,
-      )
+      undo = like.make_undo_activity
 
       undo.save
       OutboxActivityProcessor.process(account, undo)
@@ -667,16 +660,7 @@ class APIController
     actor = account.actor
 
     if (announce = actor.find_announce_for(object))
-      to = [object.attributed_to.iri]
-      cc = [actor.followers].compact
-
-      undo = ActivityPub::Activity::Undo.new(
-        iri: "#{host}/activities/#{id}",
-        actor: actor,
-        object: announce,
-        to: to,
-        cc: cc,
-      )
+      undo = announce.make_undo_activity
 
       undo.save
       OutboxActivityProcessor.process(account, undo)
@@ -913,12 +897,7 @@ class APIController
 
     if (follow = actor.follows?(other))
       if (follow_activity = follow.activity?)
-        undo = ActivityPub::Activity::Undo.new(
-          iri: "#{host}/activities/#{id}",
-          actor: actor,
-          object: follow_activity,
-          to: [other.iri],
-        )
+        undo = follow_activity.make_undo_activity
 
         undo.save
         OutboxActivityProcessor.process(account, undo)

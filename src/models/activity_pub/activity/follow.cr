@@ -18,6 +18,16 @@ class ActivityPub::Activity
       ActivityPub::Activity.where(QUERY, iri).first?
     end
 
+    def make_undo_activity
+      ActivityPub::Activity::Undo.new(
+        iri: "#{Ktistec.host}/activities/#{Ktistec::Util.id}",
+        actor: actor,
+        object: self,
+        to: [object_iri].compact,
+        cc: [] of String,
+      )
+    end
+
     def valid_for_send?
       valid?
       messages = [] of String

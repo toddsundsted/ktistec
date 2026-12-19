@@ -1536,6 +1536,20 @@ Spectator.describe OutboxesController do
           post "/actors/#{actor.username}/outbox", JSON_HEADERS, %Q|{"type":"Undo","object":"#{announce.iri}"}|
           expect(Relationship::Content::Inbox.count(from_iri: other.iri)).to eq(1)
         end
+
+        context "and the announce is visible" do
+          before_each { announce.assign(visible: true).save }
+
+          it "creates a visible activity" do
+            post "/actors/#{actor.username}/outbox", HTML_HEADERS, "type=Undo&object=#{URI.encode_www_form(announce.iri)}"
+            expect(ActivityPub::Activity::Undo.find(actor_iri: actor.iri).visible).to be_true
+          end
+
+          it "creates a visible activity" do
+            post "/actors/#{actor.username}/outbox", JSON_HEADERS, %Q|{"type":"Undo","object":"#{announce.iri}"}|
+            expect(ActivityPub::Activity::Undo.find(actor_iri: actor.iri).visible).to be_true
+          end
+        end
       end
 
       context "when undoing a like" do

@@ -78,6 +78,18 @@ module ActivityPub
       (published || created_at).in(timezone)
     end
 
+    def make_undo_activity
+      ActivityPub::Activity::Undo.new(
+        iri: "#{Ktistec.host}/activities/#{Ktistec::Util.id}",
+        actor: actor,
+        object: self,
+        visible: visible,
+        to: to || [] of String,
+        cc: cc || [] of String,
+        audience: audience,
+      )
+    end
+
     class_getter recursive : Symbol | Bool = :default
 
     def to_json_ld(recursive = self.class.recursive)

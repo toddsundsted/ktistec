@@ -20,7 +20,9 @@ Spectator.describe Ktistec::Recipients do
   let_build(:collection, named: :remote_collection, iri: "https://remote/collections/remote")
 
   describe ".for_deliver" do
-    subject { described_class.for_deliver(activity, sender) }
+    let(deliver_to) { nil }
+
+    subject { described_class.for_deliver(activity, sender, deliver_to) }
 
     it "excludes the sender" do
       activity.to = [sender.iri]
@@ -158,6 +160,14 @@ Spectator.describe Ktistec::Recipients do
 
       it "does not include the collection" do
         expect(subject).not_to contain(Ktistec::Constants::PUBLIC)
+      end
+    end
+
+    context "given values in deliver_to" do
+      let(deliver_to) { [local_recipient.save.iri] }
+
+      it "includes the recipient" do
+        expect(subject).to contain(local_recipient.iri)
       end
     end
   end

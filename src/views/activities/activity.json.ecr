@@ -9,7 +9,7 @@
   "actor":<%= actor_iri.to_json %>,
   <%- end -%>
   <%- if recursive && activity.responds_to?(:object) && (object = activity.object?(include_undone: true, include_special: true)) -%>
-  "object":<%= object.to_json_ld %>,
+  "object":<%= activity.is_a?(ActivityPub::Activity::Undo) ? object.to_json_ld(recursive: false) : object.to_json_ld %>,
   <%- elsif (object_iri = activity.object_iri) -%>
   "object":<%= object_iri.to_json %>,
   <%- end -%>

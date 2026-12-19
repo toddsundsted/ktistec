@@ -1305,8 +1305,10 @@ module ActivityPub
         iri: "#{Ktistec.host}/activities/#{Ktistec::Util.id}",
         actor: attributed_to,
         object: self,
+        visible: visible,
         to: to,
         cc: cc,
+        audience: audience,
       )
     end
 

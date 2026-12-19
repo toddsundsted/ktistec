@@ -93,6 +93,18 @@ Spectator.describe Task::HandleFollowRequest do
       end
     end
 
+    context "when the follower has been deleted" do
+      before_each do
+        account.assign(auto_approve_followers: true, auto_follow_back: true).save
+        handle_follow_request_task.save
+        other.delete!
+      end
+
+      it "completes gracefully without error" do
+        expect { handle_follow_request_task.reload!.perform }.not_to raise_error
+      end
+    end
+
     context "with activity is missing" do
       before_each do
         account.assign(auto_approve_followers: true, auto_follow_back: true).save

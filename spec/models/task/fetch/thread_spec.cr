@@ -123,6 +123,14 @@ Spectator.describe Task::Fetch::Thread do
       expect(subject.next_attempt_at).not_to be_nil
     end
 
+    context "when the source has been deleted" do
+      before_each { source.delete! }
+
+      it "does not raise an error" do
+        expect { subject.reload!.perform }.not_to raise_error
+      end
+    end
+
     def find(iri)
       case iri
       when /objects/

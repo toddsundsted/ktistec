@@ -974,6 +974,11 @@ Spectator.describe APIController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404" do
+        get "/api/v1/accounts/notanumber", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
       context "with a local actor" do
         let(local_actor) { register.actor }
 
@@ -1050,6 +1055,11 @@ Spectator.describe APIController do
 
       it "returns 404" do
         get "/api/v1/accounts/999999/statuses", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404" do
+        get "/api/v1/accounts/notanumber/statuses", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(404)
       end
 
@@ -2177,6 +2187,11 @@ Spectator.describe APIController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404" do
+        post "/api/v1/polls/notanumber/votes", headers: json_bearer_headers(access_token.token), body: {"choices" => [0]}.to_json
+        expect(response.status_code).to eq(404)
+      end
+
       context "given an expired poll" do
         before_each { poll.assign(closed_at: 1.day.ago).save }
 
@@ -2263,6 +2278,11 @@ Spectator.describe APIController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404" do
+        get "/api/v1/accounts/notanumber/following", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
       context "with following" do
         let_create(:actor, named: :followed1)
         let_create(:actor, named: :followed2)
@@ -2321,6 +2341,11 @@ Spectator.describe APIController do
 
       it "returns 404" do
         get "/api/v1/accounts/999999/followers", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404" do
+        get "/api/v1/accounts/notanumber/followers", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(404)
       end
 
@@ -2437,6 +2462,11 @@ Spectator.describe APIController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404" do
+        post "/api/v1/accounts/notanumber/follow", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
       it "succeeds" do
         post "/api/v1/accounts/#{other.id}/follow", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(200)
@@ -2485,6 +2515,11 @@ Spectator.describe APIController do
 
       it "returns 404" do
         post "/api/v1/accounts/999999/unfollow", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404" do
+        post "/api/v1/accounts/notanumber/unfollow", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(404)
       end
 
@@ -2541,6 +2576,11 @@ Spectator.describe APIController do
         expect(response.status_code).to eq(404)
       end
 
+      it "returns 404" do
+        post "/api/v1/follow_requests/notanumber/authorize", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
       it "succeeds" do
         post "/api/v1/follow_requests/#{requester.id}/authorize", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(200)
@@ -2580,6 +2620,11 @@ Spectator.describe APIController do
 
       it "returns 404" do
         post "/api/v1/follow_requests/999999/reject", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404" do
+        post "/api/v1/follow_requests/notanumber/reject", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(404)
       end
 
@@ -2862,6 +2907,11 @@ Spectator.describe APIController do
 
       it "returns 404" do
         get "/api/v1/accounts/999999/featured_tags", headers: json_bearer_headers(access_token.token)
+        expect(response.status_code).to eq(404)
+      end
+
+      it "returns 404" do
+        get "/api/v1/accounts/notanumber/featured_tags", headers: json_bearer_headers(access_token.token)
         expect(response.status_code).to eq(404)
       end
     end

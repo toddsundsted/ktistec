@@ -78,6 +78,7 @@ class Task
         actor: actor,
         object: question,
         published: Time.utc,
+        visible: question.visible,
         to: question.to,
         cc: question.cc,
         audience: question.audience,

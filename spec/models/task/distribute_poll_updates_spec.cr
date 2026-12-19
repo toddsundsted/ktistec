@@ -17,6 +17,7 @@ Spectator.describe Task::DistributePollUpdates do
     to: ["https://www.w3.org/ns/activitystreams#Public"],
     cc: [actor.followers.not_nil!],
     audience: ["https://remote/communities/community"],
+    visible: true,
     published: Time.utc,
   )
   let_create!(
@@ -119,6 +120,22 @@ Spectator.describe Task::DistributePollUpdates do
           distribute_poll_updates_task.perform
           update = ActivityPub::Activity::Update.all.last
           expect(update.audience).to eq(["https://remote/communities/community"])
+        end
+
+        it "update is visible" do
+          distribute_poll_updates_task.perform
+          update = ActivityPub::Activity::Update.all.last
+          expect(update.visible).to be_true
+        end
+
+        context "and the question is not visible" do
+          before_each { question.assign(visible: false).save }
+
+          it "update is not visible" do
+            distribute_poll_updates_task.perform
+            update = ActivityPub::Activity::Update.all.last
+            expect(update.visible).to be_false
+          end
         end
 
         it "delivers update to voters" do

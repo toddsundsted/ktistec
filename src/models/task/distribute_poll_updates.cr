@@ -78,22 +78,12 @@ class Task
         actor: actor,
         object: question,
         published: Time.utc,
-        to: recipients_to,
-        cc: recipients_cc,
+        to: question.to,
+        cc: question.cc,
+        audience: question.audience,
       ).save
 
       OutboxActivityProcessor.process(account, activity)
-    end
-
-    private def recipients_to : Array(String)
-      original_to = question.to || [] of String
-      voter_iris = question.voters.map(&.iri)
-
-      (original_to + voter_iris).uniq
-    end
-
-    private def recipients_cc : Array(String)
-      question.cc || [] of String
     end
 
     def path_to

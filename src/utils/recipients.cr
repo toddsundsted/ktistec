@@ -30,8 +30,8 @@ module Ktistec
     # The sender is never included in the output -- actors don't
     # deliver to themselves.
     #
-    def self.for_deliver(activity : ActivityPub::Activity, sender : ActivityPub::Actor) : Array(String)
-      [activity.to, activity.cc, activity.audience].flatten.flat_map do |recipient|
+    def self.for_deliver(activity : ActivityPub::Activity, sender : ActivityPub::Actor, deliver_to : Array(String)?) : Array(String)
+      [activity.to, activity.cc, activity.audience, deliver_to].flatten.flat_map do |recipient|
         if recipient == sender.iri
           # no-op
         elsif recipient == Ktistec::Constants::PUBLIC

@@ -2,6 +2,7 @@ require "../../../src/models/task/distribute_poll_updates"
 
 require "../../spec_helper/base"
 require "../../spec_helper/factory"
+require "../../spec_helper/network"
 
 Spectator.describe Task::DistributePollUpdates do
   setup_spec
@@ -118,6 +119,11 @@ Spectator.describe Task::DistributePollUpdates do
           distribute_poll_updates_task.perform
           update = ActivityPub::Activity::Update.all.last
           expect(update.audience).to eq(["https://remote/communities/community"])
+        end
+
+        it "delivers update to voters" do
+          distribute_poll_updates_task.perform
+          expect(HTTP::Client.requests).to have("POST #{voter1.inbox}", "POST #{voter2.inbox}", "POST #{voter3.inbox}")
         end
 
         it "reschedules itself" do

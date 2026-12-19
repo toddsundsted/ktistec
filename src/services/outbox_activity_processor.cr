@@ -30,6 +30,7 @@ class OutboxActivityProcessor
   def self.process(
     account : Account,
     activity : ActivityPub::Activity,
+    deliver_to : Array(String)? = nil,
     deliver_task_class : Task::Deliver.class = Task::Deliver,
   )
     unless Relationship::Content::Outbox.find?(owner: account.actor, activity: activity)
@@ -114,7 +115,7 @@ class OutboxActivityProcessor
     Rules::Trigger.reconcile_for_activity(activity)
 
     partition = Ktistec::Recipients.partition(
-      Ktistec::Recipients.for_deliver(activity, account.actor),
+      Ktistec::Recipients.for_deliver(activity, account.actor, deliver_to),
     )
 
     InboxActivityProcessor.process_locally(partition.local, activity)

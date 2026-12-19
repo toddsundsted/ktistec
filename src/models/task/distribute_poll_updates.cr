@@ -83,7 +83,7 @@ class Task
         audience: question.audience,
       ).save
 
-      OutboxActivityProcessor.process(account, activity)
+      OutboxActivityProcessor.process(account, activity, deliver_to: question.voters.map(&.iri))
     end
 
     def path_to

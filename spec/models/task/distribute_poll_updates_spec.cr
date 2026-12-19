@@ -2,6 +2,7 @@ require "../../../src/models/task/distribute_poll_updates"
 
 require "../../spec_helper/base"
 require "../../spec_helper/factory"
+require "../../spec_helper/network"
 
 Spectator.describe Task::DistributePollUpdates do
   setup_spec
@@ -15,6 +16,8 @@ Spectator.describe Task::DistributePollUpdates do
     attributed_to: actor,
     to: ["https://www.w3.org/ns/activitystreams#Public"],
     cc: [actor.followers.not_nil!],
+    audience: ["https://remote/communities/community"],
+    visible: true,
     published: Time.utc,
   )
   let_create!(
@@ -101,22 +104,43 @@ Spectator.describe Task::DistributePollUpdates do
           expect { distribute_poll_updates_task.perform }.to change { ActivityPub::Activity::Update.count }.by(1)
         end
 
-        it "update includes original audience in `to`" do
+        it "update includes original `to`" do
           distribute_poll_updates_task.perform
           update = ActivityPub::Activity::Update.all.last
-          expect(update.to).to contain("https://www.w3.org/ns/activitystreams#Public")
-        end
-
-        it "update includes voters in `to`" do
-          distribute_poll_updates_task.perform
-          update = ActivityPub::Activity::Update.all.last
-          expect(update.to).to contain(voter1.iri, voter2.iri, voter3.iri)
+          expect(update.to).to eq(["https://www.w3.org/ns/activitystreams#Public"])
         end
 
         it "update includes original `cc`" do
           distribute_poll_updates_task.perform
           update = ActivityPub::Activity::Update.all.last
           expect(update.cc).to eq([actor.followers])
+        end
+
+        it "update includes original `audience`" do
+          distribute_poll_updates_task.perform
+          update = ActivityPub::Activity::Update.all.last
+          expect(update.audience).to eq(["https://remote/communities/community"])
+        end
+
+        it "update is visible" do
+          distribute_poll_updates_task.perform
+          update = ActivityPub::Activity::Update.all.last
+          expect(update.visible).to be_true
+        end
+
+        context "and the question is not visible" do
+          before_each { question.assign(visible: false).save }
+
+          it "update is not visible" do
+            distribute_poll_updates_task.perform
+            update = ActivityPub::Activity::Update.all.last
+            expect(update.visible).to be_false
+          end
+        end
+
+        it "delivers update to voters" do
+          distribute_poll_updates_task.perform
+          expect(HTTP::Client.requests).to have("POST #{voter1.inbox}", "POST #{voter2.inbox}", "POST #{voter3.inbox}")
         end
 
         it "reschedules itself" do
@@ -174,24 +198,6 @@ Spectator.describe Task::DistributePollUpdates do
       it "updates voters_count" do
         distribute_poll_updates_task.perform
         expect(poll.voters_count).to eq(1)
-      end
-    end
-
-    context "when recipients overlap" do
-      let_create!(
-        :question,
-        attributed_to: actor,
-        to: [voter1.iri, "https://www.w3.org/ns/activitystreams#Public"],
-        cc: [] of String,
-      )
-      vote(1, voter1, "Option A")
-      vote(2, voter2, "Option B")
-
-      it "deduplicates recipients" do
-        distribute_poll_updates_task.perform
-        update = ActivityPub::Activity::Update.all.last
-        expect(update.to.not_nil!.count(voter1.iri)).to eq(1)
-        expect(update.to.not_nil!.count(voter2.iri)).to eq(1)
       end
     end
   end

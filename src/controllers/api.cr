@@ -35,6 +35,8 @@ class APIController
   before_all "/api/*" do |env|
     env.response.headers.add("Access-Control-Allow-Origin", "*")
     env.response.content_type = "application/json"
+
+    not_found "api/error", error: "Not Found" unless env.route_found?
   end
 
   options "/api/*" do |env|
@@ -58,7 +60,7 @@ class APIController
         json = JSON.parse(body)
       rescue JSON::ParseException
         Log.debug { "Invalid JSON" }
-        bad_request "Invalid JSON"
+        bad_request "api/error", error: "Invalid JSON"
       end
 
       client_name = json["client_name"]?.try(&.as_s?) || ""
@@ -98,7 +100,7 @@ class APIController
 
     unless (redirect_uris + [client_name, scopes, website].compact).all?(&.valid_encoding?)
       Log.debug { "Invalid UTF-8" }
-      bad_request "Invalid UTF-8"
+      bad_request "api/error", error: "Invalid UTF-8"
     end
 
     Log.trace { "apps[POST]: client_name=#{client_name}, redirect_uris=#{redirect_uris}, scopes=#{scopes}" }
@@ -147,7 +149,7 @@ class APIController
       begin
         normalize_params(env.params.body.presence || env.params.json)
       rescue Kemal::Exceptions::BadRequest
-        bad_request "Invalid request body"
+        bad_request "api/error", error: "Invalid request body"
       end
 
     files = env.params.files.presence if env.multipart?
@@ -278,7 +280,7 @@ class APIController
     unless env.account?
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (actor = ActivityPub::Actor.find?(id_param(env)))
+    unless (actor = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -293,7 +295,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (actor = ActivityPub::Actor.find?(id_param(env)))
+    unless (actor = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -420,6 +422,18 @@ class APIController
     statuses.to_a.to_json
   end
 
+  # resolves an account id to its actor.
+
+  private def self.resolve_actor?(id : String) : ActivityPub::Actor?
+    id.to_i64?.try { |actor_id| ActivityPub::Actor.find?(actor_id) }
+  end
+
+  # resolves a poll id to its poll.
+
+  private def self.resolve_poll?(id : String) : Poll?
+    id.to_i64?.try { |poll_id| Poll.find?(poll_id) }
+  end
+
   # resolves a status id (an object id, or a reblog-wrapper announce
   # id) to its underlying object.
 
@@ -496,7 +510,12 @@ class APIController
       unauthorized "api/error", error: "The access token is invalid"
     end
 
-    params = normalize_params(env.params.body.presence || env.params.json)
+    params =
+      begin
+        normalize_params(env.params.body.presence || env.params.json)
+      rescue Kemal::Exceptions::BadRequest
+        bad_request "api/error", error: "Invalid request body"
+      end
 
     unless (status_text = params["status"]?.try(&.as(String)).presence)
       unprocessable_entity "api/error", error: "Status can't be blank"
@@ -738,7 +757,7 @@ class APIController
       unauthorized "api/error", error: "The access token is invalid"
     end
 
-    unless (poll = Poll.find?(id_param(env)))
+    unless (poll = resolve_poll?(env.params.url["id"]))
       not_found "api/error", error: "Poll not found"
     end
 
@@ -755,7 +774,13 @@ class APIController
       unprocessable_entity "api/error", error: "You have already voted on this poll"
     end
 
-    params = normalize_params(env.params.body.presence || env.params.json)
+    params =
+      begin
+        normalize_params(env.params.body.presence || env.params.json)
+      rescue Kemal::Exceptions::BadRequest
+        bad_request "api/error", error: "Invalid request body"
+      end
+
     choices = params["choices[]"]? || params["choices"]?
     indices =
       case choices
@@ -816,7 +841,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (actor = ActivityPub::Actor.find?(id_param(env)))
+    unless (actor = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -840,7 +865,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (actor = ActivityPub::Actor.find?(id_param(env)))
+    unless (actor = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -864,7 +889,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (other = ActivityPub::Actor.find?(id_param(env)))
+    unless (other = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -889,7 +914,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (other = ActivityPub::Actor.find?(id_param(env)))
+    unless (other = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -933,7 +958,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (other = ActivityPub::Actor.find?(id_param(env)))
+    unless (other = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -960,7 +985,7 @@ class APIController
     unless (account = env.account?)
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless (other = ActivityPub::Actor.find?(id_param(env)))
+    unless (other = resolve_actor?(env.params.url["id"]))
       not_found "api/error", error: "Actor not found"
     end
 
@@ -1079,7 +1104,7 @@ class APIController
     unless env.account?
       unauthorized "api/error", error: "The access token is invalid"
     end
-    unless ActivityPub::Actor.find?(id_param(env))
+    unless resolve_actor?(env.params.url["id"])
       not_found "api/error", error: "Actor not found"
     end
 

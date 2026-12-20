@@ -1,6 +1,5 @@
 require "../framework/controller"
-require "../models/oauth2/provider/access_token"
-require "../models/session"
+require "../models/account"
 require "../models/task/terminate"
 require "../services/actor_update_distributor"
 require "../services/feed/queue"
@@ -45,7 +44,7 @@ class SettingsController
       ActorUpdateDistributor.distribute(account) unless password_changed
 
       if password_changed
-        Session.invalidate_for(account)
+        account.revoke_access
         redirect sessions_path
       else
         redirect settings_path
@@ -80,8 +79,7 @@ class SettingsController
 
     Task::Terminate.new(source: actor, subject: actor).schedule
 
-    OAuth2::Provider::AccessToken.invalidate_for(account)
-    Session.invalidate_for(account)
+    account.revoke_access
 
     redirect home_path
   end

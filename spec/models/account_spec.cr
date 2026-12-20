@@ -306,6 +306,50 @@ Spectator.describe Account do
     end
   end
 
+  describe "#revoke_access" do
+    context "given sessions" do
+      before_each do
+        Session.new(subject).save
+        Session.new(subject).save
+      end
+
+      it "removes every session" do
+        expect { subject.revoke_access }.to change { Session.count(account: subject) }.from(2).to(0)
+      end
+    end
+
+    context "given OAuth access tokens" do
+      let_create!(:oauth2_provider_client, named: client)
+      let_create!(:oauth2_provider_access_token, named: nil, client: client, account: subject, token: "one")
+      let_create!(:oauth2_provider_access_token, named: nil, client: client, account: subject, token: "two")
+
+      it "removes every access token" do
+        expect { subject.revoke_access }.to change { OAuth2::Provider::AccessToken.count(account: subject) }.from(2).to(0)
+      end
+    end
+
+    context "given another account" do
+      let(other) { register }
+
+      context "with a session" do
+        before_each { Session.new(other).save }
+
+        it "does not remove the session" do
+          expect { subject.revoke_access }.not_to change { Session.count(account: other) }.from(1)
+        end
+      end
+
+      context "with an OAuth access token" do
+        let_create!(:oauth2_provider_client, named: client)
+        let_create!(:oauth2_provider_access_token, named: nil, client: client, account: other)
+
+        it "does not remove the access token" do
+          expect { subject.revoke_access }.not_to change { OAuth2::Provider::AccessToken.count(account: other) }.from(1)
+        end
+      end
+    end
+  end
+
   describe ".monthly_active_accounts_count" do
     let!(actor) { register.actor }
 

@@ -49,6 +49,32 @@ Spectator.describe APIController do
     end
   end
 
+  describe "GET /api/doesnotexist" do
+    it "returns 404" do
+      get "/api/doesnotexist", headers: JSON_HEADERS
+      expect(response.status_code).to eq(404)
+    end
+
+    it "returns error message" do
+      get "/api/doesnotexist", headers: JSON_HEADERS
+      json = JSON.parse(response.body)
+      expect(json).to eq({"error" => "Not Found"})
+    end
+  end
+
+  describe "DELETE /api/v1/apps" do
+    it "returns 404" do
+      delete "/api/v1/apps", headers: JSON_HEADERS
+      expect(response.status_code).to eq(404)
+    end
+
+    it "returns error message" do
+      delete "/api/v1/apps", headers: JSON_HEADERS
+      json = JSON.parse(response.body)
+      expect(json).to eq({"error" => "Not Found"})
+    end
+  end
+
   describe "POST /api/v1/apps" do
     context "with JSON body" do
       let(body) do

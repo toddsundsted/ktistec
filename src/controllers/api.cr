@@ -35,6 +35,8 @@ class APIController
   before_all "/api/*" do |env|
     env.response.headers.add("Access-Control-Allow-Origin", "*")
     env.response.content_type = "application/json"
+
+    not_found "api/error", error: "Not Found" unless env.route_found?
   end
 
   options "/api/*" do |env|

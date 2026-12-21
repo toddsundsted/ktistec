@@ -143,8 +143,9 @@ class WellKnownController
   end
 
   get "/.well-known/oauth-protected-resource/*" do |env|
+    resource = env.request.path == "/.well-known/oauth-protected-resource/mcp" ? "#{host}/mcp" : host
     message = {
-      resource:                 host,
+      resource:                 resource,
       authorization_servers:    [host],
       scopes_supported:         ["mcp"],
       bearer_methods_supported: ["header"],

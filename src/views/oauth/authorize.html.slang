@@ -3,8 +3,12 @@
     i.shield.alternate.icon
     .content Authorize Application
   p
-    | The application <strong>#{client.client_name}</strong> is
-      requesting permission to access your account.
+    | By approving, you will be sent to
+      <strong>#{Ktistec::Util.origin?(redirect_uri) || redirect_uri} (#{client.client_name})</strong>,
+      which will be able to access your account.
+  p
+    | Ktistec hasn't verified this application. Only approve if you
+      recognize the address.
   p
     | This application will be granted access to the following:
   .ui.list
@@ -12,11 +16,6 @@
       .item
         i.check.icon
         | #{s.upcase}
-  .ui.info.message
-    p
-      | By approving, you will be redirected back to
-        <strong>#{client.client_name}</strong> and granted access to
-        this service.
   form.ui.form method="POST" data-turbo="false"
     = authenticity_token(env)
     input type="hidden" name="state" value=state

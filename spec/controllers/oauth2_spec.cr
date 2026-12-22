@@ -93,6 +93,31 @@ Spectator.describe OAuth2Controller do
         expect(response.body).to contain(state)
       end
 
+      it "warns that the application is not verified" do
+        get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+        expect(response.body).to contain("Ktistec hasn't verified this application.")
+      end
+
+      let(destination) { XML.parse_html(response.body).xpath_string("normalize-space(//p[contains(.,'you will be sent to')])") }
+
+      context "with a path in the redirect URI" do
+        pre_condition { expect(client.redirect_uris).to eq("https://example.com/callback") }
+
+        it "shows the origin of the redirect URI" do
+          get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+          expect(destination).to contain("you will be sent to https://example.com (")
+        end
+      end
+
+      context "with an app-specific redirect URI" do
+        before_each { client.assign(redirect_uris: "someapp://callback").save }
+
+        it "shows the redirect URI" do
+          get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+          expect(destination).to contain("you will be sent to someapp://callback (")
+        end
+      end
+
       context "with HTML-special characters" do
         before_each { client.assign(client_name: "<XSS_PAYLOAD_42>").save }
 

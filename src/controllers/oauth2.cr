@@ -1,4 +1,5 @@
 require "../framework/controller"
+require "../framework/ext/params"
 require "../services/oauth2/client_registration"
 require "../models/oauth2/provider/client"
 require "../models/oauth2/provider/access_token"
@@ -283,8 +284,13 @@ class OAuth2Controller
     # authenticated by PKCE, at the end, once the code is found.
 
     if (auth = env.request.headers["Authorization"]?) && auth.starts_with?("Basic ")
-      credentials = Base64.decode_string(auth[6..-1])
-      basic_client_id, basic_client_secret = credentials.split(':', 2)
+      credentials =
+        begin
+          Base64.decode_string(auth[6..-1])
+        rescue Base64::Error
+          ""
+        end
+      basic_client_id, _, basic_client_secret = credentials.partition(':')
       client = OAuth2::Provider::Client.find?(client_id: basic_client_id)
       unless client && basic_client_secret == client.client_secret
         Log.debug { "Invalid client credentials" }

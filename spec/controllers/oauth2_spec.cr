@@ -488,6 +488,24 @@ Spectator.describe OAuth2Controller do
           end
         end
 
+        context "and credentials without a colon" do
+          let(credentials) { Base64.strict_encode(test_client.client_id) }
+
+          it "returns an error" do
+            post "/oauth/token", headers: headers, body: body
+            expect(response.status_code).to eq(401)
+          end
+        end
+
+        context "and credentials that are not base64" do
+          let(credentials) { "!!!" }
+
+          it "returns an error" do
+            post "/oauth/token", headers: headers, body: body
+            expect(response.status_code).to eq(401)
+          end
+        end
+
         context "and a code issued to another client" do
           let(issued_to) { other_client }
 

@@ -96,14 +96,13 @@ class OAuth2Controller
 
   record AuthorizationCode,
     account_id : Int64,
-    client_id : String,
     redirect_uri : String,
     code_challenge : String?,
     code_challenge_method : String?,
     expires_at : Time,
     scope : String
 
-  class_property authorization_codes = {} of String => AuthorizationCode
+  class_property authorization_codes = {} of {String, String} => AuthorizationCode
 
   get "/oauth/authorize" do |env|
     client_id = env.params.query["client_id"]?.presence
@@ -217,9 +216,8 @@ class OAuth2Controller
 
       code = Random::Secure.urlsafe_base64
 
-      @@authorization_codes[code] = AuthorizationCode.new(
+      @@authorization_codes[{client.client_id, code}] = AuthorizationCode.new(
         account_id: env.account.id.not_nil!,
-        client_id: client.client_id,
         redirect_uri: redirect_uri,
         code_challenge: code_challenge,
         code_challenge_method: code_challenge_method,
@@ -280,7 +278,38 @@ class OAuth2Controller
       bad_request "`code` is required"
     end
 
-    auth_code = @@authorization_codes.delete(code)
+    # identify the client. a confidential client authenticates here with
+    # its secret. a public client sends only `client_id`, and it is
+    # authenticated by PKCE, at the end, once the code is found.
+
+    if (auth = env.request.headers["Authorization"]?) && auth.starts_with?("Basic ")
+      credentials = Base64.decode_string(auth[6..-1])
+      basic_client_id, basic_client_secret = credentials.split(':', 2)
+      client = OAuth2::Provider::Client.find?(client_id: basic_client_id)
+      unless client && basic_client_secret == client.client_secret
+        Log.debug { "Invalid client credentials" }
+        unauthorized "Invalid client credentials"
+      end
+      authenticated = true
+    else
+      client = client_id ? OAuth2::Provider::Client.find?(client_id: client_id) : nil
+      unless client
+        Log.debug { "Invalid `client_id`" }
+        bad_request "Invalid `client_id`"
+      end
+      if client_secret
+        unless client_secret == client.client_secret
+          Log.debug { "Invalid `client_secret`" }
+          unauthorized "Invalid `client_secret`"
+        end
+      end
+      authenticated = !!client_secret
+    end
+
+    # look the code up with the identity of the client. a code issued
+    # to another client is not found.
+
+    auth_code = @@authorization_codes.delete({client.client_id, code})
     unless auth_code
       Log.debug { "Invalid `code`" }
       bad_request "Invalid `code`"
@@ -295,7 +324,9 @@ class OAuth2Controller
       bad_request "Invalid `redirect_uri`"
     end
 
-    # PKCE verification is only required if code_challenge was provided during authorization
+    # PKCE verification is only required if code_challenge was
+    # provided during authorization
+
     if auth_code.code_challenge
       unless code_verifier
         Log.debug { "`code_verifier` is required" }
@@ -309,46 +340,15 @@ class OAuth2Controller
       end
     end
 
-    client_id_param = client_id
-    client_secret_param = client_secret
+    # require client authentication: a secret (Basic or `client_secret`,
+    # checked above when the client was identified) or a PKCE-protected
+    # code (the verifier was checked above). `client_id` alone is not a
+    # secret.
 
-    client =
-      if (auth = env.request.headers["Authorization"]?) && auth.starts_with?("Basic ")
-        credentials = Base64.decode_string(auth[6..-1])
-        client_id, client_secret = credentials.split(':', 2)
-        c = OAuth2::Provider::Client.find?(client_id: client_id)
-        unless c && client_secret == c.client_secret
-          Log.debug { "Invalid client credentials" }
-          unauthorized "Invalid client credentials"
-        end
-        c
-      else
-        client_id = client_id_param
-        unless client_id && client_id == auth_code.client_id
-          Log.debug { "Invalid `client_id`" }
-          bad_request "Invalid `client_id`"
-        end
-        c = OAuth2::Provider::Client.find?(client_id: client_id)
-        unless c
-          Log.debug { "Invalid `client_id`" }
-          bad_request "Invalid `client_id`"
-        end
-        # require client authentication: either `client_secret` (any
-        # client that registered with one) or a PKCE-protected auth
-        # code (the verifier was already validated against
-        # `code_challenge` above). `client_id` alone is not a secret.
-        unless client_secret_param || auth_code.code_challenge
-          Log.debug { "Client authentication required" }
-          unauthorized "Client authentication required"
-        end
-        if client_secret_param
-          unless client_secret_param == c.client_secret
-            Log.debug { "Invalid `client_secret`" }
-            unauthorized "Invalid `client_secret`"
-          end
-        end
-        c
-      end
+    unless authenticated || auth_code.code_challenge
+      Log.debug { "Client authentication required" }
+      unauthorized "Client authentication required"
+    end
 
     # track client activity
     client.assign(last_accessed_at: Time.utc).save

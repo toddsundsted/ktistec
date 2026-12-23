@@ -13,6 +13,11 @@ Spectator.describe OAuth2Controller do
   JSON_HEADERS = HTTP::Headers{"Content-Type" => "application/json"}
   HTML_HEADERS = HTTP::Headers{"Accept" => "text/html", "Content-Type" => "application/x-www-form-urlencoded"}
 
+  before_each do
+    OAuth2::ClientRegistration.provisional_clients.clear
+    OAuth2Controller.authorization_codes.clear
+  end
+
   describe ".authorization_response_uri" do
     let(redirect_uri) { "https://example.com/callback" }
     let(state) { "xyz" }
@@ -392,11 +397,13 @@ Spectator.describe OAuth2Controller do
     let(code_challenge) { Base64.urlsafe_encode(Digest::SHA256.digest(code_verifier), padding: false) }
 
     let_create(oauth2_provider_client, named: test_client)
+    let_create(oauth2_provider_client, named: other_client)
 
-    def make_authorization_code(client_id = test_client.client_id, redirect_uri = "https://example.com/callback", code_challenge = code_challenge, code_challenge_method = "S256", expires_at = Time.utc + 1.minute, scope = "mcp")
+    let(issued_to) { test_client }
+
+    def make_authorization_code(redirect_uri = "https://example.com/callback", code_challenge = code_challenge, code_challenge_method = "S256", expires_at = Time.utc + 1.minute, scope = "mcp")
       OAuth2Controller::AuthorizationCode.new(
         account_id: account.id.not_nil!,
-        client_id: client_id,
         redirect_uri: redirect_uri,
         code_challenge: code_challenge,
         code_challenge_method: code_challenge_method,
@@ -407,10 +414,10 @@ Spectator.describe OAuth2Controller do
 
     let(auth_code) { make_authorization_code }
 
-    before_each { OAuth2Controller.authorization_codes[code] = auth_code }
+    before_each { OAuth2Controller.authorization_codes[{issued_to.client_id, code}] = auth_code }
 
     context "with a URL-encoded body" do
-      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{auth_code.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}&code_verifier=#{code_verifier}" }
+      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{test_client.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}&code_verifier=#{code_verifier}" }
 
       it "returns an access token" do
         expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.to change { OAuth2::Provider::AccessToken.count }.by(1)
@@ -440,7 +447,7 @@ Spectator.describe OAuth2Controller do
 
       it "deletes the authorization code after use" do
         post "/oauth/token", headers: HTML_HEADERS, body: body
-        expect(OAuth2Controller.authorization_codes.has_key?(code)).to be_false
+        expect(OAuth2Controller.authorization_codes.has_key?({issued_to.client_id, code})).to be_false
       end
 
       context "without a client_secret" do
@@ -480,6 +487,21 @@ Spectator.describe OAuth2Controller do
             expect(response.status_code).to eq(401)
           end
         end
+
+        context "and a code issued to another client" do
+          let(issued_to) { other_client }
+
+          pre_condition { expect(other_client.client_id).not_to eq(test_client.client_id) }
+
+          it "returns an error" do
+            post "/oauth/token", headers: headers, body: body
+            expect(response.status_code).to eq(400)
+          end
+
+          it "does not return an access token" do
+            expect { post "/oauth/token", headers: headers, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
+          end
+        end
       end
 
       it "returns an error with an invalid grant_type" do
@@ -506,8 +528,8 @@ Spectator.describe OAuth2Controller do
         end
       end
 
-      it "returns an error with a mismatched client_id" do
-        post "/oauth/token", headers: HTML_HEADERS, body: body.gsub("client_id=#{auth_code.client_id}", "client_id=invalid")
+      it "returns an error with an unknown client_id" do
+        post "/oauth/token", headers: HTML_HEADERS, body: body.gsub("client_id=#{test_client.client_id}", "client_id=invalid")
         expect(response.status_code).to eq(400)
       end
 
@@ -530,7 +552,7 @@ Spectator.describe OAuth2Controller do
     # `code_challenge` not provided during authorization
     context "without PKCE" do
       let(auth_code) { make_authorization_code(code_challenge: nil, code_challenge_method: nil) }
-      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{auth_code.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}" }
+      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{test_client.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}" }
 
       it "returns an access token" do
         expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.to change { OAuth2::Provider::AccessToken.count }.by(1)
@@ -556,7 +578,7 @@ Spectator.describe OAuth2Controller do
     end
 
     context "with a JSON body" do
-      let(body) { {grant_type: "authorization_code", code: code, client_id: auth_code.client_id, client_secret: test_client.client_secret, redirect_uri: auth_code.redirect_uri, code_verifier: code_verifier}.to_json }
+      let(body) { {grant_type: "authorization_code", code: code, client_id: test_client.client_id, client_secret: test_client.client_secret, redirect_uri: auth_code.redirect_uri, code_verifier: code_verifier}.to_json }
 
       it "returns an access token" do
         expect { post "/oauth/token", headers: JSON_HEADERS, body: body }.to change { OAuth2::Provider::AccessToken.count }.by(1)
@@ -585,7 +607,7 @@ Spectator.describe OAuth2Controller do
 
       it "deletes the authorization code after use" do
         post "/oauth/token", headers: JSON_HEADERS, body: body
-        expect(OAuth2Controller.authorization_codes.has_key?(code)).to be_false
+        expect(OAuth2Controller.authorization_codes.has_key?({issued_to.client_id, code})).to be_false
       end
 
       it "returns an error with invalid JSON" do

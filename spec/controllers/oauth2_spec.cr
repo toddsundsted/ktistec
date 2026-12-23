@@ -13,6 +13,41 @@ Spectator.describe OAuth2Controller do
   JSON_HEADERS = HTTP::Headers{"Content-Type" => "application/json"}
   HTML_HEADERS = HTTP::Headers{"Accept" => "text/html", "Content-Type" => "application/x-www-form-urlencoded"}
 
+  describe ".authorization_response_uri" do
+    let(redirect_uri) { "https://example.com/callback" }
+    let(state) { "xyz" }
+
+    subject { described_class.authorization_response_uri(redirect_uri, code: "abc", state: state).to_s }
+
+    it "adds the parameters" do
+      expect(subject).to eq("https://example.com/callback?code=abc&state=xyz")
+    end
+
+    context "given a redirect URI with a query" do
+      let(redirect_uri) { "https://example.com/callback?tenant=7" }
+
+      it "retains the query" do
+        expect(subject).to eq("https://example.com/callback?tenant=7&code=abc&state=xyz")
+      end
+    end
+
+    context "given a redirect URI with a response parameter in its query" do
+      let(redirect_uri) { "https://example.com/callback?code=old" }
+
+      it "replaces the parameter" do
+        expect(subject).to eq("https://example.com/callback?code=abc&state=xyz")
+      end
+    end
+
+    context "given a value with reserved characters" do
+      let(state) { "a+b&code=c#d%2B" }
+
+      it "encodes the value" do
+        expect(subject).to eq("https://example.com/callback?code=abc&state=a%2Bb%26code%3Dc%23d%252B")
+      end
+    end
+  end
+
   describe "POST /oauth/register" do
     let(body) do
       {
@@ -220,6 +255,44 @@ Spectator.describe OAuth2Controller do
         expect(response.status_code).to eq(302)
         expect(response.headers["Location"]).to match(%r|code=[a-zA-Z0-9+/_-]+|)
         expect(response.headers["Location"]).to contain("state=#{state}")
+      end
+
+      context "with a blank state" do
+        let(state) { "" }
+
+        it "omits the state" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(response.headers["Location"]).not_to contain("state=")
+        end
+      end
+
+      context "with a query in the redirect URI" do
+        before_each { client.assign(redirect_uris: "https://example.com/callback?name=bob").save }
+
+        it "retains the query" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(response.headers["Location"]).to contain("?name=bob")
+        end
+
+        context "when denied" do
+          let(body) { super + "&deny=1" }
+
+          it "retains the query" do
+            post "/oauth/authorize", headers: HTML_HEADERS, body: body
+            expect(response.headers["Location"]).to contain("?name=bob")
+          end
+        end
+      end
+
+      context "with an encoded character in the redirect URI" do
+        before_each { client.assign(redirect_uris: "https://example.com/my%20app/callback").save }
+
+        let(body) { super.gsub(client.redirect_uris, URI.encode_www_form(client.redirect_uris)) }
+
+        it "does not encode it again" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(response.headers["Location"]).to contain("/my%20app/callback?")
+        end
       end
 
       context "without a code_challenge" do

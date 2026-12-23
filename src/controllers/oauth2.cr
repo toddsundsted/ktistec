@@ -12,6 +12,17 @@ class OAuth2Controller
 
   Log = ::Log.for("oauth2")
 
+  # Returns the redirect URI with the response parameters added to its
+  # query.
+  #
+  def self.authorization_response_uri(redirect_uri : String, **params : String?) : URI
+    URI.parse(redirect_uri).update_query_params do |query|
+      params.each do |name, value|
+        query[name.to_s] = value if value
+      end
+    end
+  end
+
   skip_auth ["/oauth/register", "/oauth/token"], OPTIONS, POST
 
   private macro set_headers
@@ -198,8 +209,7 @@ class OAuth2Controller
 
     if env.params.body["deny"]?
       OAuth2::ClientRegistration.remove_provisional(client)
-      redirect_uri = URI.parse(redirect_uri)
-      redirect_uri.query = "error=access_denied&state=#{state}"
+      response_uri = authorization_response_uri(redirect_uri, error: "access_denied", state: state)
     else
       OAuth2::ClientRegistration.persist(client)
 
@@ -217,11 +227,10 @@ class OAuth2Controller
         scope: scope,
       )
 
-      redirect_uri = URI.parse(redirect_uri)
-      redirect_uri.query = "code=#{code}&state=#{state}"
+      response_uri = authorization_response_uri(redirect_uri, code: code, state: state)
     end
 
-    env.response.redirect redirect_uri.to_s
+    redirect response_uri
   end
 
   options "/oauth/token" do |env|

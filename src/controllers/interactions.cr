@@ -57,7 +57,7 @@ class InteractionsController
         unless location
           bad_request "interactions/index", env: env, message: message, error: "No subscribe template", target: target, action: action, domain: domain
         end
-        location = location.gsub("{uri}", target)
+        location = location.gsub("{uri}", URI.encode_www_form(target))
         if accepts?("text/html")
           redirect location
         else

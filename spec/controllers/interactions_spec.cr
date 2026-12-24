@@ -205,12 +205,12 @@ Spectator.describe InteractionsController do
 
     it "returns the remote location if successful" do
       post "/remote-interaction", HTML_HEADERS, "action=follow&target=#{URI.encode_path(actor.iri)}&domain=remote.com"
-      expect(response.headers["Location"]?).to eq("https://remote.com/authorize-interaction?uri=#{actor.iri}")
+      expect(response.headers["Location"]?).to eq("https://remote.com/authorize-interaction?uri=#{URI.encode_www_form(actor.iri)}")
     end
 
     it "returns the remote location if successful" do
       post "/remote-interaction", JSON_HEADERS, %Q|{"action":"reply","target":#{object.iri.to_json},"domain":"remote.com"}|
-      expect(JSON.parse(response.body).dig?("location")).to eq("https://remote.com/authorize-interaction?uri=#{object.iri}")
+      expect(JSON.parse(response.body).dig?("location")).to eq("https://remote.com/authorize-interaction?uri=#{URI.encode_www_form(object.iri)}")
     end
 
     context "given a handle instead of a domain" do
@@ -226,12 +226,12 @@ Spectator.describe InteractionsController do
 
       it "returns the remote location if successful" do
         post "/remote-interaction", HTML_HEADERS, "action=follow&target=#{URI.encode_path(actor.iri)}&domain=foobar%40remote.com"
-        expect(response.headers["Location"]?).to eq("https://remote.com/authorize-interaction?uri=#{actor.iri}")
+        expect(response.headers["Location"]?).to eq("https://remote.com/authorize-interaction?uri=#{URI.encode_www_form(actor.iri)}")
       end
 
       it "returns the remote location if successful" do
         post "/remote-interaction", JSON_HEADERS, %Q|{"action":"reply","target":#{object.iri.to_json},"domain":"foobar@remote.com"}|
-        expect(JSON.parse(response.body).dig?("location")).to eq("https://remote.com/authorize-interaction?uri=#{object.iri}")
+        expect(JSON.parse(response.body).dig?("location")).to eq("https://remote.com/authorize-interaction?uri=#{URI.encode_www_form(object.iri)}")
       end
     end
 

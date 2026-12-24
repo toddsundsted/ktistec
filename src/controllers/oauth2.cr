@@ -141,7 +141,7 @@ class OAuth2Controller
       bad_request "Invalid `client_id`"
     end
 
-    unless client.redirect_uris.split.includes?(redirect_uri)
+    unless client.registered_redirect_uri?(redirect_uri)
       Log.debug { "Invalid `redirect_uri`: #{redirect_uri}" }
       bad_request "Invalid `redirect_uri`"
     end
@@ -197,7 +197,7 @@ class OAuth2Controller
       bad_request "Invalid `client_id`"
     end
 
-    unless client.redirect_uris.split.includes?(redirect_uri)
+    unless client.registered_redirect_uri?(redirect_uri)
       Log.debug { "Invalid `redirect_uri`: #{redirect_uri}" }
       bad_request "Invalid `redirect_uri`"
     end

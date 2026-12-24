@@ -15,6 +15,10 @@ module OAuth2
       #
       OOB_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
 
+      # Hosts that identify the user's own machine.
+      #
+      LOOPBACK_HOSTS = {"127.0.0.1", "[::1]", "localhost"}
+
       # Public identifier for a third-party application.
       #
       # When an application wants to request access to a user's
@@ -95,6 +99,28 @@ module OAuth2
           end
         end
       rescue URI::Error
+      end
+
+      # Returns true if the redirect URI matches a registered redirect
+      # URI.
+      #
+      # URIs must be identical, except that the port of a loopback
+      # redirect URI is ignored. See RFC 8252, sections 7.3 and 8.4, and
+      # RFC 9700, section 4.1.3.
+      #
+      def registered_redirect_uri?(value : String) : Bool
+        registered = redirect_uris.split
+        return true if registered.includes?(value)
+        return false unless (uri = loopback_uri_without_port?(value))
+        registered.any? { |other| loopback_uri_without_port?(other) == uri }
+      end
+
+      private def loopback_uri_without_port?(value : String) : URI?
+        uri = self.class.parse_redirect_uri?(value)
+        if uri && uri.scheme == "http" && uri.host.in?(LOOPBACK_HOSTS)
+          uri.port = nil
+          uri
+        end
       end
 
       validates(client_name) { "must be present" unless client_name.presence }

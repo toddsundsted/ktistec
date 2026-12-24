@@ -206,6 +206,17 @@ Spectator.describe OAuth2Controller do
         end
       end
 
+      context "with a different port in a loopback redirect URI" do
+        before_each { client.assign(redirect_uris: "http://127.0.0.1:8000/callback").save }
+
+        let(query) { super.gsub("127.0.0.1:8000", "127.0.0.1:51004") }
+
+        it "shows the requested port" do
+          get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+          expect(destination).to contain("you will be sent to http://127.0.0.1:51004 (")
+        end
+      end
+
       context "without a response_type" do
         let(query) { super.gsub("response_type=code", "response_type=invalid") }
 
@@ -335,6 +346,17 @@ Spectator.describe OAuth2Controller do
         it "returns a bad request" do
           post "/oauth/authorize", headers: HTML_HEADERS, body: body
           expect(response.status_code).to eq(400)
+        end
+      end
+
+      context "with a different port in a loopback redirect URI" do
+        before_each { client.assign(redirect_uris: "http://127.0.0.1:8000/callback").save }
+
+        let(body) { super.gsub("127.0.0.1:8000", "127.0.0.1:51004") }
+
+        it "redirects to the requested port" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(response.headers["Location"]?).to match(%r|^http://127\.0\.0\.1:51004/callback\?code=|)
         end
       end
 

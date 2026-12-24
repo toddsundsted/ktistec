@@ -66,6 +66,71 @@ Spectator.describe OAuth2::Provider::Client do
     end
   end
 
+  describe "#registered_redirect_uri?" do
+    before_each { client.assign(redirect_uris: "https://example.com/callback https://app.example.com/auth") }
+
+    it "matches each registered URI" do
+      ["https://example.com/callback", "https://app.example.com/auth"].each do |uri|
+        expect(client.registered_redirect_uri?(uri)).to be_true, "expected #{uri.inspect} to match"
+      end
+    end
+
+    context "given an http redirect URI" do
+      before_each { client.assign(redirect_uris: "http://example.com:8000/callback") }
+
+      it "does not match a different port" do
+        expect(client.registered_redirect_uri?("http://example.com:51004/callback")).to be_false
+      end
+    end
+
+    context "given a loopback redirect URI" do
+      before_each { client.assign(redirect_uris: "http://127.0.0.1:8000/callback") }
+
+      it "matches any port" do
+        expect(client.registered_redirect_uri?("http://127.0.0.1:51004/callback")).to be_true
+      end
+
+      it "does not match if any other component is different" do
+        [
+          "http://localhost:51004/callback",
+          "http://bob@127.0.0.1:51004/callback",
+          "http://127.0.0.1:51004/callback?name=bob",
+          "http://127.0.0.1:51004/other",
+        ].each do |uri|
+          expect(client.registered_redirect_uri?(uri)).to be_false, "expected #{uri.inspect} not to match"
+        end
+      end
+
+      it "does not match a malformed URI" do
+        expect(client.registered_redirect_uri?("http://127.0.0.1:port/callback")).to be_false
+      end
+    end
+
+    context "given an IPv6 loopback redirect URI" do
+      before_each { client.assign(redirect_uris: "http://[::1]:8000/callback") }
+
+      it "matches any port" do
+        expect(client.registered_redirect_uri?("http://[::1]:51004/callback")).to be_true
+      end
+    end
+
+    context "given a localhost redirect URI" do
+      before_each { client.assign(redirect_uris: "http://localhost:8000/callback") }
+
+      it "matches any port" do
+        expect(client.registered_redirect_uri?("http://localhost:51004/callback")).to be_true
+      end
+    end
+
+    context "given an https loopback redirect URI" do
+      before_each { client.assign(redirect_uris: "https://127.0.0.1:8000/callback") }
+
+      it "does not match a different port" do
+        expect(client.registered_redirect_uri?("https://127.0.0.1:51004/callback")).to be_false
+      end
+    end
+  end
+
   describe "validations" do
     it "validates client name is present" do
       client.assign(client_name: "   ")

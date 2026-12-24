@@ -107,6 +107,22 @@ Spectator.describe OAuth2::ClientRegistration do
       end
     end
 
+    context "with an invalid redirect_uri" do
+      subject { register_client("Test App", ["https://example.com/callback#fragment"]) }
+
+      it "does not store client" do
+        expect { subject }.not_to change { OAuth2::ClientRegistration.provisional_clients.size }
+      end
+    end
+
+    context "with a redirect_uri containing a valid and an invalid URI" do
+      subject { register_client("Test App", ["https://example.com/callback invalid"]) }
+
+      it "fails" do
+        expect(subject).to be_a(OAuth2::ClientRegistration::Failure)
+      end
+    end
+
     context "with OOB redirect_uri" do
       subject { register_client("Test App", ["urn:ietf:wg:oauth:2.0:oob"]) }
 

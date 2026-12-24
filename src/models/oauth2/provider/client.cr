@@ -1,5 +1,6 @@
 require "../../../framework/model"
 require "../../../framework/model/common"
+require "../../../framework/util"
 require "./access_token"
 
 module OAuth2
@@ -9,6 +10,10 @@ module OAuth2
       include Ktistec::Model::Common
 
       @@table_name = "oauth_clients"
+
+      # Out-of-band redirect URI.
+      #
+      OOB_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
 
       # Public identifier for a third-party application.
       #
@@ -80,18 +85,25 @@ module OAuth2
 
       has_many access_tokens
 
+      # Returns the parsed redirect URI.
+      #
+      def self.parse_redirect_uri?(value : String) : URI?
+        if value.ascii_only? && Ktistec::Util.absolute_uri?(value)
+          uri = URI.parse(value)
+          if uri.host.presence && uri.fragment.nil?
+            uri
+          end
+        end
+      rescue URI::Error
+      end
+
       validates(client_name) { "must be present" unless client_name.presence }
 
       validates(redirect_uris) do
         if redirect_uris.presence
           errors =
-            redirect_uris.split.compact_map do |uri|
-              parsed_uri = URI.parse(uri)
-              unless parsed_uri.scheme.presence && parsed_uri.host.presence
-                uri
-              end
-            rescue URI::Error
-              uri
+            redirect_uris.split.reject do |uri|
+              uri == OOB_REDIRECT_URI || self.class.parse_redirect_uri?(uri)
             end
           "invalid URIs: #{errors.join(", ")}" if errors.presence
         else

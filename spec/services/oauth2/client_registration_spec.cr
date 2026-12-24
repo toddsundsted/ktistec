@@ -94,7 +94,7 @@ Spectator.describe OAuth2::ClientRegistration do
     end
 
     context "with redirect_uri missing host" do
-      subject { register_client("Test App", ["file:///path/to/file"]) }
+      subject { register_client("Test App", ["https:///callback"]) }
 
       let(failure) { subject.as(OAuth2::ClientRegistration::Failure) }
 

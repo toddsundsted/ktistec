@@ -54,6 +54,10 @@ module OAuth2
         #
         LOOPBACK_HOSTS = {"127.0.0.1", "[::1]", "localhost"}
 
+        # Schemes that don't identify an app.
+        #
+        NON_APP_SCHEMES = {"javascript", "vbscript", "data", "file", "blob", "about"}
+
         # The redirect URI, exactly as given.
         #
         getter value : String
@@ -69,11 +73,27 @@ module OAuth2
             new(value)
           elsif value.ascii_only? && Ktistec::Util.absolute_uri?(value)
             uri = URI.parse(value)
-            if uri.host.presence && uri.fragment.nil?
+            if uri.fragment.nil? && acceptable_location?(uri)
               new(value)
             end
           end
         rescue URI::Error
+        end
+
+        # Returns true if the URI is a remote site, the user's own
+        # machine, or an app. See RFC 7591, section 5.
+        #
+        private def self.acceptable_location?(uri : URI) : Bool
+          case uri.scheme
+          when "https"
+            !!uri.host.presence
+          when "http"
+            uri.host.in?(LOOPBACK_HOSTS)
+          when .in?(NON_APP_SCHEMES)
+            false
+          else
+            !!uri.host.presence || uri.path.starts_with?("/")
+          end
         end
 
         # Returns true if the redirect URIs match.
@@ -146,10 +166,8 @@ module OAuth2
       # URI.
       #
       def registered_redirect_uri?(value : String) : Bool
-        registered = redirect_uris.split
-        return true if registered.includes?(value)
         return false unless (uri = RedirectURI.parse?(value))
-        registered.any? { |other| RedirectURI.parse?(other).try(&.matches?(uri)) }
+        redirect_uris.split.any? { |other| RedirectURI.parse?(other).try(&.matches?(uri)) }
       end
 
       validates(client_name) { "must be present" unless client_name.presence }

@@ -25,6 +25,14 @@ Spectator.describe OAuth2::Provider::Client do
       end
     end
 
+    context "given an unacceptable redirect URI" do
+      before_each { client.assign(redirect_uris: "javascript://example.com/callback") }
+
+      it "does not match" do
+        expect(client.registered_redirect_uri?("javascript://example.com/callback")).to be_false
+      end
+    end
+
     context "given a loopback redirect URI" do
       before_each { client.assign(redirect_uris: "http://127.0.0.1:8000/callback") }
 
@@ -121,8 +129,30 @@ Spectator.describe OAuth2::Provider::Client::RedirectURI do
       expect(described_class.parse?("http://[::1]:61023/callback").try(&.value)).to eq("http://[::1]:61023/callback")
     end
 
-    it "accepts a private-use scheme" do
+    it "accepts a private-use scheme with a host" do
       expect(described_class.parse?("someapp://callback").try(&.value)).to eq("someapp://callback")
+    end
+
+    it "accepts a private-use scheme with only an absolute path" do
+      expect(described_class.parse?("com.example.app:/callback").try(&.value)).to eq("com.example.app:/callback")
+    end
+
+    it "rejects a private-use scheme without a host or an absolute path" do
+      ["com.example.app:callback", "com.example.app://"].each do |uri|
+        expect(described_class.parse?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
+      end
+    end
+
+    it "rejects script, data and other unsafe schemes" do
+      ["javascript", "JavaScript", "vbscript", "data", "file", "blob", "about"].each do |scheme|
+        ["#{scheme}://example.com/callback", "#{scheme}:/callback"].each do |uri|
+          expect(described_class.parse?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
+        end
+      end
+    end
+
+    it "rejects http to a remote host" do
+      expect(described_class.parse?("http://example.com/callback")).to be_nil
     end
 
     it "accepts the out-of-band redirect URI" do

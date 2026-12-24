@@ -331,7 +331,13 @@ class OAuth2Controller
     end
 
     # PKCE verification is only required if code_challenge was
-    # provided during authorization
+    # provided during authorization. conversely, a code_verifier for
+    # a code without a challenge means the code was injected.
+
+    if code_verifier && !auth_code.code_challenge
+      Log.debug { "`code_verifier` without `code_challenge`" }
+      bad_request "`code_verifier` without `code_challenge`"
+    end
 
     if auth_code.code_challenge
       unless code_verifier

@@ -615,6 +615,19 @@ Spectator.describe OAuth2Controller do
           expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
         end
       end
+
+      context "with a code_verifier" do
+        let(body) { super + "&code_verifier=#{code_verifier}" }
+
+        it "returns an error" do
+          post "/oauth/token", headers: HTML_HEADERS, body: body
+          expect(response.status_code).to eq(400)
+        end
+
+        it "does not return an access token" do
+          expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
+        end
+      end
     end
 
     context "with a JSON body" do

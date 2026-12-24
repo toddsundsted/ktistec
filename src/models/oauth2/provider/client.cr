@@ -1,3 +1,5 @@
+require "uri"
+
 require "../../../framework/model"
 require "../../../framework/model/common"
 require "../../../framework/util"
@@ -10,14 +12,6 @@ module OAuth2
       include Ktistec::Model::Common
 
       @@table_name = "oauth_clients"
-
-      # Out-of-band redirect URI.
-      #
-      OOB_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
-
-      # Hosts that identify the user's own machine.
-      #
-      LOOPBACK_HOSTS = {"127.0.0.1", "[::1]", "localhost"}
 
       # Public identifier for a third-party application.
       #
@@ -46,6 +40,65 @@ module OAuth2
       #
       @[Persistent]
       property client_name : String
+
+      # A redirect URI.
+      #
+      # The location an authorization response is sent to.
+      #
+      struct RedirectURI
+        # Out-of-band redirect URI.
+        #
+        OOB = "urn:ietf:wg:oauth:2.0:oob"
+
+        # Hosts that identify the user's own machine.
+        #
+        LOOPBACK_HOSTS = {"127.0.0.1", "[::1]", "localhost"}
+
+        # The redirect URI, exactly as given.
+        #
+        getter value : String
+
+        protected def initialize(@value : String)
+        end
+
+        # Returns the redirect URI, or `nil` if the value is not
+        # acceptable as a redirect URI.
+        #
+        def self.parse?(value : String) : RedirectURI?
+          if value == OOB
+            new(value)
+          elsif value.ascii_only? && Ktistec::Util.absolute_uri?(value)
+            uri = URI.parse(value)
+            if uri.host.presence && uri.fragment.nil?
+              new(value)
+            end
+          end
+        rescue URI::Error
+        end
+
+        # Returns true if the redirect URIs match.
+        #
+        # URIs must be identical, except that the port of a loopback
+        # redirect URI is ignored. See RFC 8252, sections 7.3 and 8.4, and
+        # RFC 9700, section 4.1.3.
+        #
+        def matches?(other : RedirectURI) : Bool
+          return true if value == other.value
+          return false unless (uri = loopback_uri_without_port?)
+          uri == other.loopback_uri_without_port?
+        end
+
+        protected def loopback_uri_without_port? : URI?
+          uri = URI.parse(value)
+          if uri.scheme == "http" && uri.host.in?(LOOPBACK_HOSTS)
+            # `URI.parse` lowercases the scheme. put back the original
+            # ("http", in whatever case) so that only the port is ignored.
+            uri.scheme = value[0, 4]
+            uri.port = nil
+            uri
+          end
+        end
+      end
 
       # A list of redirect URIs.
       #
@@ -89,48 +142,21 @@ module OAuth2
 
       has_many access_tokens
 
-      # Returns the parsed redirect URI.
-      #
-      def self.parse_redirect_uri?(value : String) : URI?
-        if value.ascii_only? && Ktistec::Util.absolute_uri?(value)
-          uri = URI.parse(value)
-          if uri.host.presence && uri.fragment.nil?
-            uri
-          end
-        end
-      rescue URI::Error
-      end
-
       # Returns true if the redirect URI matches a registered redirect
       # URI.
-      #
-      # URIs must be identical, except that the port of a loopback
-      # redirect URI is ignored. See RFC 8252, sections 7.3 and 8.4, and
-      # RFC 9700, section 4.1.3.
       #
       def registered_redirect_uri?(value : String) : Bool
         registered = redirect_uris.split
         return true if registered.includes?(value)
-        return false unless (uri = loopback_uri_without_port?(value))
-        registered.any? { |other| loopback_uri_without_port?(other) == uri }
-      end
-
-      private def loopback_uri_without_port?(value : String) : URI?
-        uri = self.class.parse_redirect_uri?(value)
-        if uri && uri.scheme == "http" && uri.host.in?(LOOPBACK_HOSTS)
-          uri.port = nil
-          uri
-        end
+        return false unless (uri = RedirectURI.parse?(value))
+        registered.any? { |other| RedirectURI.parse?(other).try(&.matches?(uri)) }
       end
 
       validates(client_name) { "must be present" unless client_name.presence }
 
       validates(redirect_uris) do
         if redirect_uris.presence
-          errors =
-            redirect_uris.split.reject do |uri|
-              uri == OOB_REDIRECT_URI || self.class.parse_redirect_uri?(uri)
-            end
+          errors = redirect_uris.split.reject { |uri| RedirectURI.parse?(uri) }
           "invalid URIs: #{errors.join(", ")}" if errors.presence
         else
           "must be present"

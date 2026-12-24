@@ -16,56 +16,6 @@ Spectator.describe OAuth2::Provider::Client do
     expect(client.access_tokens.first).to be_a(OAuth2::Provider::AccessToken)
   end
 
-  describe ".parse_redirect_uri?" do
-    it "returns the parsed URI" do
-      expect(described_class.parse_redirect_uri?("https://example.com/callback?name=bob")).to eq(URI.parse("https://example.com/callback?name=bob"))
-    end
-
-    it "accepts a loopback address" do
-      expect(described_class.parse_redirect_uri?("http://[::1]:61023/callback")).to eq(URI.parse("http://[::1]:61023/callback"))
-    end
-
-    it "accepts a private-use scheme" do
-      expect(described_class.parse_redirect_uri?("someapp://callback")).to eq(URI.parse("someapp://callback"))
-    end
-
-    it "accepts percent-encoded characters" do
-      expect(described_class.parse_redirect_uri?("https://example.com/caf%C3%A9")).to eq(URI.parse("https://example.com/caf%C3%A9"))
-    end
-
-    it "rejects an invalid port" do
-      expect(described_class.parse_redirect_uri?("https://example.com:port/callback")).to be_nil
-    end
-
-    it "rejects a fragment" do
-      ["https://example.com/callback#fragment", "https://example.com/callback#"].each do |uri|
-        expect(described_class.parse_redirect_uri?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
-      end
-    end
-
-    it "rejects whitespace" do
-      [" https://example.com/", "https://example.com/ ", "https://example.com/a b", "https://example.com/a\tb", "https://example.com/a\r\nb"].each do |uri|
-        expect(described_class.parse_redirect_uri?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
-      end
-    end
-
-    it "rejects control characters" do
-      ["https://example.com/a\u0000b", "https://example.com/a\u001bb", "https://example.com/a\u007fb"].each do |uri|
-        expect(described_class.parse_redirect_uri?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
-      end
-    end
-
-    it "rejects non-ASCII characters" do
-      ["https://example.com/café", "https://exämple.com/", "https://example.com/\u202Eb", "https://example.com/\xFF"].each do |uri|
-        expect(described_class.parse_redirect_uri?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
-      end
-    end
-
-    it "rejects a backslash" do
-      expect(described_class.parse_redirect_uri?("https://example.com\\@example.org/callback")).to be_nil
-    end
-  end
-
   describe "#registered_redirect_uri?" do
     before_each { client.assign(redirect_uris: "https://example.com/callback https://app.example.com/auth") }
 
@@ -75,42 +25,11 @@ Spectator.describe OAuth2::Provider::Client do
       end
     end
 
-    context "given an http redirect URI" do
-      before_each { client.assign(redirect_uris: "http://example.com:8000/callback") }
-
-      it "does not match a different port" do
-        expect(client.registered_redirect_uri?("http://example.com:51004/callback")).to be_false
-      end
-    end
-
     context "given a loopback redirect URI" do
       before_each { client.assign(redirect_uris: "http://127.0.0.1:8000/callback") }
 
-      it "matches any port" do
-        expect(client.registered_redirect_uri?("http://127.0.0.1:51004/callback")).to be_true
-      end
-
-      it "does not match if any other component is different" do
-        [
-          "http://localhost:51004/callback",
-          "http://bob@127.0.0.1:51004/callback",
-          "http://127.0.0.1:51004/callback?name=bob",
-          "http://127.0.0.1:51004/other",
-        ].each do |uri|
-          expect(client.registered_redirect_uri?(uri)).to be_false, "expected #{uri.inspect} not to match"
-        end
-      end
-
       it "does not match a malformed URI" do
         expect(client.registered_redirect_uri?("http://127.0.0.1:port/callback")).to be_false
-      end
-    end
-
-    context "given an IPv6 loopback redirect URI" do
-      before_each { client.assign(redirect_uris: "http://[::1]:8000/callback") }
-
-      it "matches any port" do
-        expect(client.registered_redirect_uri?("http://[::1]:51004/callback")).to be_true
       end
     end
 
@@ -119,14 +38,6 @@ Spectator.describe OAuth2::Provider::Client do
 
       it "matches any port" do
         expect(client.registered_redirect_uri?("http://localhost:51004/callback")).to be_true
-      end
-    end
-
-    context "given an https loopback redirect URI" do
-      before_each { client.assign(redirect_uris: "https://127.0.0.1:8000/callback") }
-
-      it "does not match a different port" do
-        expect(client.registered_redirect_uri?("https://127.0.0.1:51004/callback")).to be_false
       end
     end
   end
@@ -196,6 +107,116 @@ Spectator.describe OAuth2::Provider::Client do
       token_id = access_token.id
       expect { client.destroy }.to change { OAuth2::Provider::AccessToken.count }.by(-1)
       expect(OAuth2::Provider::AccessToken.find?(token_id)).to be_nil
+    end
+  end
+end
+
+Spectator.describe OAuth2::Provider::Client::RedirectURI do
+  describe ".parse?" do
+    it "returns the redirect URI" do
+      expect(described_class.parse?("https://example.com/callback?name=bob").try(&.value)).to eq("https://example.com/callback?name=bob")
+    end
+
+    it "accepts a loopback address" do
+      expect(described_class.parse?("http://[::1]:61023/callback").try(&.value)).to eq("http://[::1]:61023/callback")
+    end
+
+    it "accepts a private-use scheme" do
+      expect(described_class.parse?("someapp://callback").try(&.value)).to eq("someapp://callback")
+    end
+
+    it "accepts the out-of-band redirect URI" do
+      expect(described_class.parse?("urn:ietf:wg:oauth:2.0:oob").try(&.value)).to eq("urn:ietf:wg:oauth:2.0:oob")
+    end
+
+    it "accepts percent-encoded characters" do
+      expect(described_class.parse?("https://example.com/caf%C3%A9").try(&.value)).to eq("https://example.com/caf%C3%A9")
+    end
+
+    it "rejects an invalid port" do
+      expect(described_class.parse?("https://example.com:port/callback")).to be_nil
+    end
+
+    it "rejects a fragment" do
+      ["https://example.com/callback#fragment", "https://example.com/callback#"].each do |uri|
+        expect(described_class.parse?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
+      end
+    end
+
+    it "rejects whitespace" do
+      [" https://example.com/", "https://example.com/ ", "https://example.com/a b", "https://example.com/a\tb", "https://example.com/a\r\nb"].each do |uri|
+        expect(described_class.parse?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
+      end
+    end
+
+    it "rejects control characters" do
+      ["https://example.com/a\u0000b", "https://example.com/a\u001bb", "https://example.com/a\u007fb"].each do |uri|
+        expect(described_class.parse?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
+      end
+    end
+
+    it "rejects non-ASCII characters" do
+      ["https://example.com/café", "https://exämple.com/", "https://example.com/\u202Eb", "https://example.com/\xFF"].each do |uri|
+        expect(described_class.parse?(uri)).to be_nil, "expected #{uri.inspect} to be rejected"
+      end
+    end
+
+    it "rejects a backslash" do
+      expect(described_class.parse?("https://example.com\\@example.org/callback")).to be_nil
+    end
+  end
+
+  describe "#matches?" do
+    def matches?(uri, other)
+      described_class.parse?(uri).not_nil!.matches?(described_class.parse?(other).not_nil!)
+    end
+
+    context "given a remote URI" do
+      it "matches an identical URI" do
+        expect(matches?("https://example.com/callback", "https://example.com/callback")).to be_true
+      end
+
+      it "does not match a scheme in a different case" do
+        expect(matches?("https://example.com/callback", "HTTPS://example.com/callback")).to be_false
+      end
+
+      it "does not match a different port" do
+        expect(matches?("https://example.com/callback", "https://example.com:8000/callback")).to be_false
+      end
+    end
+
+    context "given a loopback URI" do
+      it "matches an identical URI" do
+        expect(matches?("http://localhost/callback", "http://localhost/callback")).to be_true
+      end
+
+      it "matches a different port" do
+        [
+          {"http://localhost/callback", "http://localhost:8000/callback"},
+          {"http://127.0.0.1:8000/callback", "http://127.0.0.1:51004/callback"},
+          {"http://[::1]:8000/callback", "http://[::1]:51004/callback"},
+        ].each do |uri, other|
+          expect(matches?(uri, other)).to be_true, "expected #{uri.inspect} to match #{other.inspect}"
+        end
+      end
+
+      it "does not match if any other component is different" do
+        [
+          "HTTP://127.0.0.1:51004/callback",
+          "http://localhost:51004/callback",
+          "http://bob@127.0.0.1:51004/callback",
+          "http://127.0.0.1:51004/callback?name=bob",
+          "http://127.0.0.1:51004/other",
+        ].each do |uri|
+          expect(matches?("http://127.0.0.1:8000/callback", uri)).to be_false, "expected #{uri.inspect} not to match"
+        end
+      end
+
+      context "with an https scheme" do
+        it "does not match a different port" do
+          expect(matches?("https://127.0.0.1:8000/callback", "https://127.0.0.1:51004/callback")).to be_false
+        end
+      end
     end
   end
 end

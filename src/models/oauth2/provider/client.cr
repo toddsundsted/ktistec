@@ -143,9 +143,8 @@ module OAuth2
 
       # Last accessed timestamp.
       #
-      # Records when this client last accessed the server (when it
-      # exchanged an authorization code for an access token). Used for
-      # tracking client activity and identifying unused clients.
+      # Records when this client last exchanged an authorization code
+      # for an access token.
       #
       @[Persistent]
       @[Insignificant]

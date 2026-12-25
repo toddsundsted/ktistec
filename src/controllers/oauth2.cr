@@ -83,11 +83,16 @@ class OAuth2Controller
     in OAuth2::ClientRegistration::Success
       client = result.client
       env.response.status_code = 201
+      # every client is issued a secret and must use it, even if the
+      # client asked for a `token_endpoint_auth_method` of `none`. the
+      # response must say so (RFC 7591, section 3.2.1).
       {
-        "client_id"     => client.client_id,
-        "client_secret" => client.client_secret,
-        "client_name"   => client.client_name,
-        "redirect_uris" => client.redirect_uris.split,
+        "client_id"                  => client.client_id,
+        "client_secret"              => client.client_secret,
+        "client_secret_expires_at"   => 0,
+        "token_endpoint_auth_method" => "client_secret_basic",
+        "client_name"                => client.client_name,
+        "redirect_uris"              => client.redirect_uris.split,
       }.to_json
     in OAuth2::ClientRegistration::Failure
       Log.debug { result.error }

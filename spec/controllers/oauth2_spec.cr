@@ -70,6 +70,16 @@ Spectator.describe OAuth2Controller do
       expect(json_body["client_secret"]?).not_to be_nil
     end
 
+    it "tells the client that it must use its secret" do
+      post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
+      expect(JSON.parse(response.body)["token_endpoint_auth_method"]?).to eq("client_secret_basic")
+    end
+
+    it "tells the client that its secret does not expire" do
+      post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
+      expect(JSON.parse(response.body)["client_secret_expires_at"]?).to eq(0)
+    end
+
     context "with invalid metadata" do
       it "rejects a missing client_name" do
         body.delete("client_name")

@@ -472,19 +472,6 @@ Spectator.describe OAuth2Controller do
         expect(OAuth2Controller.authorization_codes.has_key?({issued_to.client_id, code})).to be_false
       end
 
-      context "without a client_secret" do
-        let(body) { super.gsub(/&client_secret=[^&]+/, "") }
-
-        it "returns an access token" do
-          expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.to change { OAuth2::Provider::AccessToken.count }.by(1)
-          expect(response.status_code).to eq(200)
-          json_body = JSON.parse(response.body)
-          expect(json_body["access_token"]?).not_to be_nil
-          expect(json_body["token_type"]?).to eq("Bearer")
-          expect(json_body["expires_in"]?).to eq(3600 * 24 * 30)
-        end
-      end
-
       context "with basic authentication" do
         let(credentials) { Base64.strict_encode("#{test_client.client_id}:#{test_client.client_secret}") }
 
@@ -589,47 +576,6 @@ Spectator.describe OAuth2Controller do
       end
     end
 
-    # `code_challenge` not provided during authorization
-    context "without PKCE" do
-      let(auth_code) { make_authorization_code(code_challenge: nil, code_challenge_method: nil) }
-      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{test_client.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}" }
-
-      it "returns an access token" do
-        expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.to change { OAuth2::Provider::AccessToken.count }.by(1)
-        expect(response.status_code).to eq(200)
-        json_body = JSON.parse(response.body)
-        expect(json_body["access_token"]?).not_to be_nil
-        expect(json_body["token_type"]?).to eq("Bearer")
-        expect(json_body["expires_in"]?).to eq(3600 * 24 * 30)
-      end
-
-      context "without a client_secret" do
-        let(body) { super.gsub(/&client_secret=[^&]+/, "") }
-
-        it "returns an error" do
-          post "/oauth/token", headers: HTML_HEADERS, body: body
-          expect(response.status_code).to eq(401)
-        end
-
-        it "does not return an access token" do
-          expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
-        end
-      end
-
-      context "with a code_verifier" do
-        let(body) { super + "&code_verifier=#{code_verifier}" }
-
-        it "returns an error" do
-          post "/oauth/token", headers: HTML_HEADERS, body: body
-          expect(response.status_code).to eq(400)
-        end
-
-        it "does not return an access token" do
-          expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
-        end
-      end
-    end
-
     context "with a JSON body" do
       let(body) { {grant_type: "authorization_code", code: code, client_id: test_client.client_id, client_secret: test_client.client_secret, redirect_uri: auth_code.redirect_uri, code_verifier: code_verifier}.to_json }
 
@@ -666,6 +612,60 @@ Spectator.describe OAuth2Controller do
       it "returns an error with invalid JSON" do
         post "/oauth/token", headers: JSON_HEADERS, body: "{invalid json"
         expect(response.status_code).to eq(400)
+      end
+    end
+
+    context "given a code from a login that did not use PKCE" do
+      let(auth_code) { make_authorization_code(code_challenge: nil, code_challenge_method: nil) }
+      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{test_client.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}" }
+
+      it "accepts the client secret alone" do
+        expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.to change { OAuth2::Provider::AccessToken.count }.by(1)
+        expect(response.status_code).to eq(200)
+        json_body = JSON.parse(response.body)
+        expect(json_body["access_token"]?).not_to be_nil
+        expect(json_body["token_type"]?).to eq("Bearer")
+        expect(json_body["expires_in"]?).to eq(3600 * 24 * 30)
+      end
+
+      context "but a code_verifier from a login that did" do
+        let(body) { super + "&code_verifier=#{code_verifier}" }
+
+        it "does not return an access token" do
+          expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
+        end
+
+        it "rejects the mismatch" do
+          post "/oauth/token", headers: HTML_HEADERS, body: body
+          expect(response.status_code).to eq(400)
+        end
+
+        it "uses up the code" do
+          post "/oauth/token", headers: HTML_HEADERS, body: body
+          expect(OAuth2Controller.authorization_codes.has_key?({issued_to.client_id, code})).to be_false
+        end
+      end
+    end
+
+    context "given a code from a login that used PKCE" do
+      let(auth_code) { make_authorization_code(code_challenge: code_challenge, code_challenge_method: "S256") }
+
+      context "and its code_verifier but no client secret" do
+        let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{test_client.client_id}&redirect_uri=#{auth_code.redirect_uri}&code_verifier=#{code_verifier}" }
+
+        it "does not return an access token" do
+          expect { post "/oauth/token", headers: HTML_HEADERS, body: body }.not_to change { OAuth2::Provider::AccessToken.count }
+        end
+
+        it "rejects the client" do
+          post "/oauth/token", headers: HTML_HEADERS, body: body
+          expect(response.status_code).to eq(401)
+        end
+
+        it "does not use up the code" do
+          post "/oauth/token", headers: HTML_HEADERS, body: body
+          expect(OAuth2Controller.authorization_codes.has_key?({issued_to.client_id, code})).to be_true
+        end
       end
     end
   end

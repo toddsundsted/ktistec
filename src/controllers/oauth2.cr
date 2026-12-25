@@ -279,9 +279,9 @@ class OAuth2Controller
       bad_request "`code` is required"
     end
 
-    # identify the client. a confidential client authenticates here with
-    # its secret. a public client sends only `client_id`, and it is
-    # authenticated by PKCE, at the end, once the code is found.
+    # identify and authenticate the client. a client that was issued a
+    # secret must authenticate with it (RFC 6749, section 4.1.3), and
+    # every client is issued a secret.
 
     if (auth = env.request.headers["Authorization"]?) && auth.starts_with?("Basic ")
       credentials =
@@ -296,20 +296,16 @@ class OAuth2Controller
         Log.debug { "Invalid client credentials" }
         unauthorized "Invalid client credentials"
       end
-      authenticated = true
     else
       client = client_id ? OAuth2::Provider::Client.find?(client_id: client_id) : nil
       unless client
         Log.debug { "Invalid `client_id`" }
         bad_request "Invalid `client_id`"
       end
-      if client_secret
-        unless client_secret == client.client_secret
-          Log.debug { "Invalid `client_secret`" }
-          unauthorized "Invalid `client_secret`"
-        end
+      unless client_secret == client.client_secret
+        Log.debug { "Invalid `client_secret`" }
+        unauthorized "Invalid `client_secret`"
       end
-      authenticated = !!client_secret
     end
 
     # look the code up with the identity of the client. a code issued
@@ -350,16 +346,6 @@ class OAuth2Controller
         Log.debug { "Invalid `code_verifier`" }
         bad_request "Invalid `code_verifier`"
       end
-    end
-
-    # require client authentication: a secret (Basic or `client_secret`,
-    # checked above when the client was identified) or a PKCE-protected
-    # code (the verifier was checked above). `client_id` alone is not a
-    # secret.
-
-    unless authenticated || auth_code.code_challenge
-      Log.debug { "Client authentication required" }
-      unauthorized "Client authentication required"
     end
 
     # track client activity

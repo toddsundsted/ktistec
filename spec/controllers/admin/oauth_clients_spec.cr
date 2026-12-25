@@ -30,6 +30,17 @@ Spectator.describe Admin::OAuthClientsController do
         get "/admin/oauth/clients", headers
         expect(XML.parse_html(response.body).xpath_nodes("//table//td[contains(text(), 'Test Client')]")).not_to be_empty
       end
+
+      context "given two live tokens and an expired token" do
+        let_create!(oauth2_provider_access_token, named: nil, client: test_client, account: account, token: "live 1", expires_at: 1.day.from_now)
+        let_create!(oauth2_provider_access_token, named: nil, client: test_client, account: account, token: "live 2", expires_at: 1.day.from_now)
+        let_create!(oauth2_provider_access_token, named: nil, client: test_client, account: account, token: "expired", expires_at: 1.day.ago)
+
+        it "renders the number of live tokens" do
+          get "/admin/oauth/clients", headers
+          expect(XML.parse_html(response.body).xpath_nodes("//table/tbody/tr/td[7]")).to contain_exactly("2")
+        end
+      end
     end
   end
 

@@ -23,7 +23,11 @@ table.ui.table
           i.copy.link.icon data-controller="clipboard" data-action="click->clipboard#click" data-clipboard-text-value=token.token title="Copy Token"
           code = token.token.size > 6 ? "#{token.token[0..2]}…#{token.token[-3..-1]}" : token.token
         td = token.account.username
-        td = token.client.client_name
+        td
+          - if (client = token.client?)
+            = client.client_name
+          - else
+            em Deleted
         td = token.scope
         td
           - if token.valid?

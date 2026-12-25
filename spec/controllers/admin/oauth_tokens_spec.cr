@@ -31,6 +31,25 @@ Spectator.describe Admin::OAuthTokensController do
         get "/admin/oauth/tokens", headers
         expect(XML.parse_html(response.body).xpath_nodes("//table//td[contains(text(), '#{account.username}')]")).not_to be_empty
       end
+
+      it "renders the client name" do
+        get "/admin/oauth/tokens", headers
+        expect(XML.parse_html(response.body).xpath_nodes("//table/tbody/tr/td[4]")).to contain_exactly("Test Client")
+      end
+
+      context "and the client has been deleted" do
+        before_each { OAuth2::Provider::Client.exec("DELETE FROM oauth_clients WHERE id = ?", test_client.id) }
+
+        it "renders the button to delete the token" do
+          get "/admin/oauth/tokens", headers
+          expect(XML.parse_html(response.body).xpath_nodes("//form[@action='/admin/oauth/tokens/#{test_token.id}']//input[@type='submit'][@value='Delete']")).not_to be_empty
+        end
+
+        it "renders the client as deleted" do
+          get "/admin/oauth/tokens", headers
+          expect(XML.parse_html(response.body).xpath_nodes("//table/tbody/tr/td[4]")).to contain_exactly("Deleted")
+        end
+      end
     end
   end
 

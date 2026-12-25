@@ -37,6 +37,15 @@ Spectator.describe Admin::OAuthTokensController do
         expect(XML.parse_html(response.body).xpath_nodes("//table/tbody/tr/td[4]")).to contain_exactly("Test Client")
       end
 
+      context "given an expired token" do
+        let_create!(oauth2_provider_access_token, named: nil, client: test_client, account: account, token: "expired", expires_at: 1.day.ago)
+
+        it "renders the status of both tokens" do
+          get "/admin/oauth/tokens", headers
+          expect(XML.parse_html(response.body).xpath_nodes("//table/tbody/tr/td[6]/div")).to contain_exactly("Valid", "Expired")
+        end
+      end
+
       context "and the client has been deleted" do
         before_each { OAuth2::Provider::Client.exec("DELETE FROM oauth_clients WHERE id = ?", test_client.id) }
 

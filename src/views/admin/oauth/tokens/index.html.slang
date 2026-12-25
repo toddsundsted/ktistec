@@ -30,7 +30,7 @@ table.ui.table
             em Deleted
         td = token.scope
         td
-          - if token.valid?
+          - if !token.expired?
             .ui.green.label Valid
           - else
             .ui.red.label Expired

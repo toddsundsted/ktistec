@@ -343,6 +343,26 @@ Spectator.describe APIController do
         expect(json).to eq({"error" => "Invalid JSON"})
       end
     end
+
+    context "caching" do
+      let(body) { {"client_name" => "Test App", "redirect_uris" => "https://example.com/callback"}.to_json }
+
+      let(caching_headers) { {response.headers["Cache-Control"]?, response.headers["Pragma"]?} }
+
+      it "is forbidden" do
+        post "/api/v1/apps", headers: JSON_HEADERS, body: body
+        expect(caching_headers).to eq({"no-store", "no-cache"})
+      end
+
+      context "with invalid body" do
+        let(body) { "{\"client_name\": \"Test\"" }
+
+        it "is forbidden" do
+          post "/api/v1/apps", headers: JSON_HEADERS, body: body
+          expect(caching_headers).to eq({"no-store", "no-cache"})
+        end
+      end
+    end
   end
 
   describe "GET /api/v1/instance" do

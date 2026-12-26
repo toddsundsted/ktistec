@@ -26,6 +26,12 @@ class OAuth2Controller
 
   skip_auth ["/oauth/register", "/oauth/token"], OPTIONS, POST
 
+  # responses may contain tokens or credentials (RFC 6749, section 5.1)
+  before_all "/oauth/*" do |env|
+    env.response.headers["Cache-Control"] = "no-store"
+    env.response.headers["Pragma"] = "no-cache"
+  end
+
   private macro set_headers
     env.response.headers.add("Access-Control-Allow-Origin", "*")
     env.response.headers.add("Access-Control-Allow-Methods", "POST, OPTIONS")

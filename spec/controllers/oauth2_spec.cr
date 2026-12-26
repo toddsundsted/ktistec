@@ -18,6 +18,8 @@ Spectator.describe OAuth2Controller do
     OAuth2Controller.authorization_codes.clear
   end
 
+  let(caching_headers) { {response.headers["Cache-Control"]?, response.headers["Pragma"]?} }
+
   describe ".authorization_response_uri" do
     let(redirect_uri) { "https://example.com/callback" }
     let(state) { "xyz" }
@@ -119,6 +121,22 @@ Spectator.describe OAuth2Controller do
       it "rejects the body" do
         post "/oauth/register", headers: JSON_HEADERS, body: invalid_body
         expect(response.status_code).to eq(400)
+      end
+    end
+
+    context "caching" do
+      it "is forbidden" do
+        post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
+        expect(caching_headers).to eq({"no-store", "no-cache"})
+      end
+
+      context "with invalid body" do
+        let(body) { super.reject("client_name") }
+
+        it "is forbidden" do
+          post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
+          expect(caching_headers).to eq({"no-store", "no-cache"})
+        end
       end
     end
   end
@@ -258,6 +276,22 @@ Spectator.describe OAuth2Controller do
           get "/oauth/authorize?#{query}", headers: HTML_HEADERS
           expect(response.status_code).to eq(200)
           expect(response.body).to contain(client.client_name)
+        end
+      end
+
+      context "caching" do
+        it "is forbidden" do
+          get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+          expect(caching_headers).to eq({"no-store", "no-cache"})
+        end
+
+        context "with invalid query" do
+          let(query) { super.gsub("client_id=#{client.client_id}", "client_id=invalid") }
+
+          it "is forbidden" do
+            get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+            expect(caching_headers).to eq({"no-store", "no-cache"})
+          end
         end
       end
     end
@@ -412,6 +446,22 @@ Spectator.describe OAuth2Controller do
             post "/oauth/authorize", headers: HTML_HEADERS, body: body
             expect(OAuth2::ClientRegistration.provisional_clients).not_to have(client)
             expect { client.reload! }.to raise_error(Ktistec::Model::NotFound)
+          end
+        end
+      end
+
+      context "caching" do
+        it "is forbidden" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(caching_headers).to eq({"no-store", "no-cache"})
+        end
+
+        context "with invalid body" do
+          let(body) { super.gsub("client_id=#{client.client_id}", "client_id=invalid") }
+
+          it "is forbidden" do
+            post "/oauth/authorize", headers: HTML_HEADERS, body: body
+            expect(caching_headers).to eq({"no-store", "no-cache"})
           end
         end
       end
@@ -675,6 +725,24 @@ Spectator.describe OAuth2Controller do
         it "does not use up the code" do
           post "/oauth/token", headers: HTML_HEADERS, body: body
           expect(OAuth2Controller.authorization_codes.has_key?({issued_to.client_id, code})).to be_true
+        end
+      end
+    end
+
+    context "caching" do
+      let(body) { "grant_type=authorization_code&code=#{code}&client_id=#{test_client.client_id}&client_secret=#{test_client.client_secret}&redirect_uri=#{auth_code.redirect_uri}&code_verifier=#{code_verifier}" }
+
+      it "is forbidden" do
+        post "/oauth/token", headers: HTML_HEADERS, body: body
+        expect(caching_headers).to eq({"no-store", "no-cache"})
+      end
+
+      context "with invalid body" do
+        let(body) { super.gsub("code=#{code}", "code=invalid") }
+
+        it "is forbidden" do
+          post "/oauth/token", headers: HTML_HEADERS, body: body
+          expect(caching_headers).to eq({"no-store", "no-cache"})
         end
       end
     end

@@ -168,7 +168,7 @@ class WellKnownController
       scopes_supported:                      ["mcp"],
       response_types_supported:              ["code"],
       grant_types_supported:                 ["authorization_code"],
-      token_endpoint_auth_methods_supported: ["client_secret_basic"],
+      token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
       code_challenge_methods_supported:      ["S256"],
     }
     set_cors_headers

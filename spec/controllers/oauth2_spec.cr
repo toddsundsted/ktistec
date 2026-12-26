@@ -83,6 +83,18 @@ Spectator.describe OAuth2Controller do
     end
 
     context "with invalid metadata" do
+      it "returns an invalid_client_metadata error with a missing client_name" do
+        body.delete("client_name")
+        post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
+        expect(JSON.parse(response.body)).to eq({"error" => "invalid_client_metadata", "error_description" => "client_name: must be present"})
+      end
+
+      it "escapes non-ASCII characters in the error description" do
+        body["redirect_uris"] = "https://exämple.com/callback"
+        post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
+        expect(JSON.parse(response.body)["error_description"]).to eq("redirect_uris: invalid URIs: https://ex\\u00E4mple.com/callback")
+      end
+
       it "rejects a missing client_name" do
         body.delete("client_name")
         post "/oauth/register", headers: JSON_HEADERS, body: body.to_json
@@ -606,6 +618,16 @@ Spectator.describe OAuth2Controller do
         expect(response.status_code).to eq(400)
       end
 
+      it "returns an invalid_grant error with an invalid code" do
+        post "/oauth/token", headers: HTML_HEADERS, body: body.gsub("code=#{code}", "code=invalid")
+        expect(JSON.parse(response.body)).to eq({"error" => "invalid_grant", "error_description" => "Invalid `code`"})
+      end
+
+      it "returns an invalid_request error without a grant_type" do
+        post "/oauth/token", headers: HTML_HEADERS, body: body.gsub("grant_type=authorization_code&", "")
+        expect(JSON.parse(response.body)).to eq({"error" => "invalid_request", "error_description" => "`grant_type` is required"})
+      end
+
       context "given an expired code" do
         let(auth_code) { make_authorization_code(expires_at: Time.utc - 1.minute) }
 
@@ -613,6 +635,11 @@ Spectator.describe OAuth2Controller do
           post "/oauth/token", headers: HTML_HEADERS, body: body
           expect(response.status_code).to eq(400)
         end
+      end
+
+      it "returns an invalid_client error with an unknown client_id" do
+        post "/oauth/token", headers: HTML_HEADERS, body: body.gsub("client_id=#{test_client.client_id}", "client_id=invalid")
+        expect(JSON.parse(response.body)).to eq({"error" => "invalid_client", "error_description" => "Invalid `client_id`"})
       end
 
       it "returns an error with an unknown client_id" do

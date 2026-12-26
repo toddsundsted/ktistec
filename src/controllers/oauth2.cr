@@ -51,13 +51,13 @@ class OAuth2Controller
     body = env.request.body.not_nil!.gets_to_end
     unless body.valid_encoding?
       Log.debug { "Invalid UTF-8" }
-      bad_request "Invalid UTF-8"
+      bad_request "oauth/error", error: "invalid_client_metadata", error_description: "Invalid UTF-8"
     end
     begin
       json = JSON.parse(body)
     rescue JSON::ParseException
       Log.debug { "Invalid JSON" }
-      bad_request "Invalid JSON"
+      bad_request "oauth/error", error: "invalid_client_metadata", error_description: "Invalid JSON"
     end
 
     client_name_raw = json["client_name"]?
@@ -75,7 +75,7 @@ class OAuth2Controller
         redirect_uris = redirect_uris_as_array.map(&.as_s)
       else
         Log.debug { "`redirect_uris` must be a string or array of strings" }
-        bad_request "`redirect_uris` must be a string or array of strings"
+        bad_request "oauth/error", error: "invalid_redirect_uri", error_description: "`redirect_uris` must be a string or array of strings"
       end
     end
 
@@ -102,7 +102,8 @@ class OAuth2Controller
       }.to_json
     in OAuth2::ClientRegistration::Failure
       Log.debug { result.error }
-      bad_request result.error
+      # `error_description` must be ASCII (RFC 7591, section 3.2.2)
+      bad_request "oauth/error", error: "invalid_client_metadata", error_description: result.error.dump_unquoted
     end
   end
 
@@ -257,7 +258,7 @@ class OAuth2Controller
         env.params.body.presence || env.params.json.presence
       rescue Kemal::Exceptions::BadRequest
         Log.debug { "Invalid request body" }
-        bad_request "Invalid request body"
+        bad_request "oauth/error", error: "invalid_request", error_description: "Invalid request body"
       end
 
     if params
@@ -280,14 +281,19 @@ class OAuth2Controller
       "auth_basic=#{auth_header && auth_header.starts_with?("Basic ")}"
     end
 
+    unless grant_type
+      Log.debug { "`grant_type` is required" }
+      bad_request "oauth/error", error: "invalid_request", error_description: "`grant_type` is required"
+    end
+
     unless grant_type == "authorization_code"
       Log.debug { "Unsupported `grant_type`: #{grant_type}" }
-      bad_request "Unsupported `grant_type`"
+      bad_request "oauth/error", error: "unsupported_grant_type", error_description: "Unsupported `grant_type`"
     end
 
     unless code
       Log.debug { "`code` is required" }
-      bad_request "`code` is required"
+      bad_request "oauth/error", error: "invalid_request", error_description: "`code` is required"
     end
 
     # identify and authenticate the client. a client that was issued a
@@ -305,17 +311,17 @@ class OAuth2Controller
       client = OAuth2::Provider::Client.find?(client_id: basic_client_id)
       unless client && basic_client_secret == client.client_secret
         Log.debug { "Invalid client credentials" }
-        unauthorized "Invalid client credentials"
+        unauthorized "oauth/error", error: "invalid_client", error_description: "Invalid client credentials"
       end
     else
       client = client_id ? OAuth2::Provider::Client.find?(client_id: client_id) : nil
       unless client
         Log.debug { "Invalid `client_id`" }
-        bad_request "Invalid `client_id`"
+        bad_request "oauth/error", error: "invalid_client", error_description: "Invalid `client_id`"
       end
       unless client_secret == client.client_secret
         Log.debug { "Invalid `client_secret`" }
-        unauthorized "Invalid `client_secret`"
+        unauthorized "oauth/error", error: "invalid_client", error_description: "Invalid `client_secret`"
       end
     end
 
@@ -325,16 +331,16 @@ class OAuth2Controller
     auth_code = @@authorization_codes.delete({client.client_id, code})
     unless auth_code
       Log.debug { "Invalid `code`" }
-      bad_request "Invalid `code`"
+      bad_request "oauth/error", error: "invalid_grant", error_description: "Invalid `code`"
     end
     if auth_code.expires_at < Time.utc
       Log.debug { "Expired `code`" }
-      bad_request "Expired `code`"
+      bad_request "oauth/error", error: "invalid_grant", error_description: "Expired `code`"
     end
 
     unless redirect_uri && redirect_uri == auth_code.redirect_uri
       Log.debug { "Invalid `redirect_uri`: provided=#{redirect_uri} expected=#{auth_code.redirect_uri}" }
-      bad_request "Invalid `redirect_uri`"
+      bad_request "oauth/error", error: "invalid_grant", error_description: "Invalid `redirect_uri`"
     end
 
     # PKCE verification is only required if code_challenge was
@@ -343,19 +349,19 @@ class OAuth2Controller
 
     if code_verifier && !auth_code.code_challenge
       Log.debug { "`code_verifier` without `code_challenge`" }
-      bad_request "`code_verifier` without `code_challenge`"
+      bad_request "oauth/error", error: "invalid_request", error_description: "`code_verifier` without `code_challenge`"
     end
 
     if auth_code.code_challenge
       unless code_verifier
         Log.debug { "`code_verifier` is required" }
-        bad_request "`code_verifier` is required"
+        bad_request "oauth/error", error: "invalid_request", error_description: "`code_verifier` is required"
       end
 
       computed_challenge = Base64.urlsafe_encode(Digest::SHA256.digest(code_verifier), padding: false)
       unless computed_challenge == auth_code.code_challenge
         Log.debug { "Invalid `code_verifier`" }
-        bad_request "Invalid `code_verifier`"
+        bad_request "oauth/error", error: "invalid_grant", error_description: "Invalid `code_verifier`"
       end
     end
 

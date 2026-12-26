@@ -567,6 +567,16 @@ Spectator.describe OAuth2Controller do
             post "/oauth/token", headers: headers, body: body
             expect(response.status_code).to eq(401)
           end
+
+          it "issues a challenge" do
+            post "/oauth/token", headers: headers, body: body
+            expect(response.headers["WWW-Authenticate"]?).to eq(%q|Basic realm="oauth"|)
+          end
+
+          it "exposes the challenge to cross-origin clients" do
+            post "/oauth/token", headers: headers, body: body
+            expect(response.headers["Access-Control-Expose-Headers"]?).to eq("WWW-Authenticate")
+          end
         end
 
         context "and credentials without a colon" do
@@ -650,6 +660,11 @@ Spectator.describe OAuth2Controller do
       it "returns an error with an invalid client_secret" do
         post "/oauth/token", headers: HTML_HEADERS, body: body.gsub(/client_secret=([^&]+)/, "client_secret=invalid")
         expect(response.status_code).to eq(401)
+      end
+
+      it "issues a challenge with an invalid client_secret" do
+        post "/oauth/token", headers: HTML_HEADERS, body: body.gsub(/client_secret=([^&]+)/, "client_secret=invalid")
+        expect(response.headers["WWW-Authenticate"]?).to eq(%q|Basic realm="oauth"|)
       end
 
       it "returns an error with a mismatched redirect_uri" do

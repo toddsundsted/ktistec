@@ -36,7 +36,15 @@ class OAuth2Controller
     env.response.headers.add("Access-Control-Allow-Origin", "*")
     env.response.headers.add("Access-Control-Allow-Methods", "POST, OPTIONS")
     env.response.headers.add("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version")
+    env.response.headers.add("Access-Control-Expose-Headers", "WWW-Authenticate")
     env.response.content_type = "application/json"
+  end
+
+  # a 401 must include a challenge (RFC 9110, section 15.5.2), and it
+  # must match the scheme the client used (RFC 6749, section 5.2).
+  private macro unauthorized_with_challenge(error_description)
+    env.response.headers["WWW-Authenticate"] = %q|Basic realm="oauth"|
+    unauthorized "oauth/error", error: "invalid_client", error_description: {{error_description}}
   end
 
   options "/oauth/register" do |env|
@@ -311,7 +319,7 @@ class OAuth2Controller
       client = OAuth2::Provider::Client.find?(client_id: basic_client_id)
       unless client && basic_client_secret == client.client_secret
         Log.debug { "Invalid client credentials" }
-        unauthorized "oauth/error", error: "invalid_client", error_description: "Invalid client credentials"
+        unauthorized_with_challenge "Invalid client credentials"
       end
     else
       client = client_id ? OAuth2::Provider::Client.find?(client_id: client_id) : nil
@@ -321,7 +329,7 @@ class OAuth2Controller
       end
       unless client_secret == client.client_secret
         Log.debug { "Invalid `client_secret`" }
-        unauthorized "oauth/error", error: "invalid_client", error_description: "Invalid `client_secret`"
+        unauthorized_with_challenge "Invalid `client_secret`"
       end
     end
 

@@ -47,6 +47,10 @@ class APIController
   end
 
   post "/api/v1/apps" do |env|
+    # the response contains the client secret (RFC 6749, section 5.1)
+    env.response.headers["Cache-Control"] = "no-store"
+    env.response.headers["Pragma"] = "no-cache"
+
     client_name : String
     redirect_uris : Array(String)
     scopes : String

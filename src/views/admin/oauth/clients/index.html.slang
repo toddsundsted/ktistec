@@ -19,7 +19,8 @@ table.ui.table
       th Client Secret
       th Registration Type
       th Created
-      th Last Accessed
+      th Last Authorized
+      th Live Tokens
       th Actions
   tbody
     - clients.each do |client|
@@ -43,6 +44,7 @@ table.ui.table
             = last_accessed_at.to_s("%Y-%m-%d %H:%M")
           - else
             em Never
+        td = client.access_tokens.count { |token| !token.expired? }
         td
           = form_tag(nil, "/admin/oauth/clients/#{client.id}", method: "DELETE") do
             input.ui.mini.red.button type="submit" value="Delete" data-controller="modal-action" data-action="click->modal-action#show" data-modal="delete-oauth-client" data-modal-client-name=client.client_name

@@ -297,7 +297,7 @@ Spectator.describe WellKnownController do
 
     it "returns the token endpoint auth methods supported" do
       get "/.well-known/oauth-authorization-server"
-      expect(JSON.parse(response.body)["token_endpoint_auth_methods_supported"]).to eq(["client_secret_basic"])
+      expect(JSON.parse(response.body)["token_endpoint_auth_methods_supported"]).to eq(["client_secret_basic", "client_secret_post"])
     end
 
     it "returns the code challenge methods supported" do

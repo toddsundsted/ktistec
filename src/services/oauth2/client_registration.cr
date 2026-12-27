@@ -7,9 +7,6 @@ module OAuth2
   # the database after first authorization.
   #
   class ClientRegistration
-    # out-of-band redirect uri
-    OOB_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
-
     record Success, client : Provider::Client
     record Failure, error : String
     alias Result = Success | Failure
@@ -38,17 +35,6 @@ module OAuth2
       redirect_uris : Array(String),
       scopes : String = "read",
     ) : Result
-      unless client_name.presence
-        return Failure.new("`client_name` is required")
-      end
-      if redirect_uris.empty?
-        return Failure.new("`redirect_uris` is required")
-      end
-      invalid_uris = validate_redirect_uris(redirect_uris)
-      unless invalid_uris.empty?
-        return Failure.new("`redirect_uris` contains invalid URIs: #{invalid_uris.join(", ")}")
-      end
-
       client = Provider::Client.new(
         client_id: Random::Secure.urlsafe_base64,
         client_secret: Random::Secure.urlsafe_base64,
@@ -57,29 +43,16 @@ module OAuth2
         scope: scopes,
       )
 
-      @@provisional_clients.push(client)
-      if @@provisional_clients.size > @@buffer_size
-        @@provisional_clients.shift
-      end
+      # validate here, so that the client learns about any errors during registration
 
-      Success.new(client)
-    end
-
-    # Validates redirect URIs.
-    #
-    # Returns an array of **invalid URIs** (empty if all are valid).
-    #
-    private def self.validate_redirect_uris(uris : Array(String)) : Array(String)
-      uris.compact_map do |uri_string|
-        next if uri_string == OOB_REDIRECT_URI
-        begin
-          uri = URI.parse(uri_string)
-          unless uri.scheme.presence && uri.host.presence
-            uri_string
-          end
-        rescue URI::Error
-          uri_string
+      if client.valid?
+        @@provisional_clients.push(client)
+        if @@provisional_clients.size > @@buffer_size
+          @@provisional_clients.shift
         end
+        Success.new(client)
+      else
+        Failure.new(client.errors.map { |field, messages| "#{field}: #{messages.join(", ")}" }.join("; "))
       end
     end
 

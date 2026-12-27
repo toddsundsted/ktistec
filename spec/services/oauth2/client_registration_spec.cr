@@ -94,7 +94,7 @@ Spectator.describe OAuth2::ClientRegistration do
     end
 
     context "with redirect_uri missing host" do
-      subject { register_client("Test App", ["file:///path/to/file"]) }
+      subject { register_client("Test App", ["https:///callback"]) }
 
       let(failure) { subject.as(OAuth2::ClientRegistration::Failure) }
 
@@ -104,6 +104,22 @@ Spectator.describe OAuth2::ClientRegistration do
 
       it "identifies redirect_uri in error" do
         expect(failure.error).to contain("redirect_uri")
+      end
+    end
+
+    context "with an invalid redirect_uri" do
+      subject { register_client("Test App", ["https://example.com/callback#fragment"]) }
+
+      it "does not store client" do
+        expect { subject }.not_to change { OAuth2::ClientRegistration.provisional_clients.size }
+      end
+    end
+
+    context "with a redirect_uri containing a valid and an invalid URI" do
+      subject { register_client("Test App", ["https://example.com/callback invalid"]) }
+
+      it "fails" do
+        expect(subject).to be_a(OAuth2::ClientRegistration::Failure)
       end
     end
 

@@ -1,6 +1,26 @@
 # Changelog
 All notable changes to this project are documented in this file.
 
+## [v3.16.4]
+### Added
+- Give admins a fuller view of OAuth clients and their tokens.
+- Log the reason a server gives when it refuses a signed request.
+
+### Fixed
+- Revoke OAuth tokens and sessions when the password changes.
+- Close gaps that let OAuth authorization codes, client secrets, and redirect URIs be misused.
+- Stop naming a poll's voters in the poll's updates.
+- Set visibility and audience on `Delete` and `Undo` activities.
+- Return API errors, not server errors, for malformed or unmatched API requests.
+- Drop queued deliveries, fetches, and refreshes for records that were deleted or undone after being queued.
+- Encode the target when redirecting a remote interaction.
+
+### Changed
+- Stop automatically deleting inactive OAuth clients. Admins must now delete unused clients from the OAuth clients admin page.
+- Return standard OAuth errors and registration metadata, and handle loopback and out-of-band redirects as the specs describe.
+- Point MCP clients to the resource metadata from a 401 on `/mcp`, so they can find where to authorize.
+- Treat a 401 on a fetch as permanent, like a 403.
+
 ## [v3.16.3]
 ### Fixed
 - Stream updates to deleted posts and their threads.
@@ -1070,6 +1090,7 @@ Note: Crystal version 1.17.0 introduced two breaking issues for Ktistec:
 - Remove `prefix` parameter from initialize and assign.
 
 ## Footnotes
+[v3.16.4]: https://github.com/toddsundsted/ktistec/compare/c4a77aa7...94edffab
 [v3.16.3]: https://github.com/toddsundsted/ktistec/compare/d3e44ffa...ae7e21b4
 [v3.16.2]: https://github.com/toddsundsted/ktistec/compare/df7e0d5b...dd1bf0a4
 [v3.16.1]: https://github.com/toddsundsted/ktistec/compare/5d5bdaa5...6e8e6e0f

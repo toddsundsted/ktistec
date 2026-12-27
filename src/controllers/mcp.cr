@@ -48,7 +48,7 @@ class MCPController
   end
 
   private macro unauthorized_with_challenge
-    env.response.headers["WWW-Authenticate"] = %Q|Bearer resource_metadata="#{host}/.well-known/oauth-protected-resource/mcp"|
+    env.response.headers["WWW-Authenticate"] = %Q(Bearer resource_metadata="#{host}/.well-known/oauth-protected-resource/mcp")
     mcp_response 401, ({msg: "unauthorized"})
   end
 

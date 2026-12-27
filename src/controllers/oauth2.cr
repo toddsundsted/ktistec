@@ -43,7 +43,7 @@ class OAuth2Controller
   # a 401 must include a challenge (RFC 9110, section 15.5.2), and it
   # must match the scheme the client used (RFC 6749, section 5.2).
   private macro unauthorized_with_challenge(error_description)
-    env.response.headers["WWW-Authenticate"] = %q|Basic realm="oauth"|
+    env.response.headers["WWW-Authenticate"] = %q(Basic realm="oauth")
     unauthorized "oauth/error", error: "invalid_client", error_description: {{error_description}}
   end
 

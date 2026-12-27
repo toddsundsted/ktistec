@@ -43,28 +43,50 @@ class MCPController
     env.response.headers.add("Access-Control-Allow-Origin", "*")
     env.response.headers.add("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
     env.response.headers.add("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version")
+    env.response.headers.add("Access-Control-Expose-Headers", "WWW-Authenticate")
     env.response.content_type = "application/json"
   end
 
+  private macro unauthorized_with_challenge
+    env.response.headers["WWW-Authenticate"] = %Q(Bearer resource_metadata="#{host}/.well-known/oauth-protected-resource/mcp")
+    mcp_response 401, ({msg: "unauthorized"})
+  end
+
+  # The Kemal router treats a trailing slash as optional, so "/mcp/"
+  # would otherwise reach these handlers. But the endpoint's URL is
+  # also its OAuth resource identifier, which clients compare
+  # character for character with the protected resource metadata (RFC
+  # 9728). A client configured with "/mcp/" would be served, then fail
+  # authorization. Reject it up front.
+  #
+  private macro require_exact_path
+    not_found unless env.request.path == "/mcp"
+  end
+
   options "/mcp" do |env|
+    require_exact_path
     set_headers
 
     no_content
   end
 
   get "/mcp" do |env|
+    require_exact_path
     set_headers
 
-    unauthorized unless authenticate_request(env)
+    unless authenticate_request(env)
+      unauthorized_with_challenge
+    end
 
     method_not_allowed ["POST"]
   end
 
   post "/mcp" do |env|
+    require_exact_path
     set_headers
 
     unless (account = authenticate_request(env))
-      unauthorized
+      unauthorized_with_challenge
     end
 
     unless accepts?("application/json")

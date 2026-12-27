@@ -178,6 +178,8 @@ Senders often use terms they never declare. To expand those documents rather tha
 
 The FEP requires that a voter have permission to vote when the poll is not public, but does not define what confers it. In Ktistec, a voter has permission when the poll is public, when the voter is named in the poll's `to`, `cc` or `audience`, or when the poll addresses its author's followers collection and the voter is a confirmed follower.
 
+When a local poll's vote counts change, the `Update(Question)` is addressed (`to`, `cc`, `audience`) exactly as the poll is. It is also delivered to each voter's inbox, but voters are not named in its addressing.
+
 ### Addressing and delivery
 
 **Addressing properties:**

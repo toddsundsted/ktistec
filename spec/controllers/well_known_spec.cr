@@ -205,7 +205,7 @@ Spectator.describe WellKnownController do
   end
 
   {% begin %}
-    {% for path in ["oauth-protected-resource", "oauth-protected-resource/mcp"] %}
+    {% for path, resource in {"oauth-protected-resource" => "https://test.test", "oauth-protected-resource/mcp" => "https://test.test/mcp"} %}
       context {{path}} do
         it "returns 200" do
           get "/.well-known/{{path.id}}"
@@ -214,7 +214,7 @@ Spectator.describe WellKnownController do
 
         it "returns the resource identifier" do
           get "/.well-known/{{path.id}}"
-          expect(JSON.parse(response.body)["resource"]).to eq("https://test.test")
+          expect(JSON.parse(response.body)["resource"]).to eq({{resource}})
         end
 
         it "returns the authorization servers" do
@@ -246,6 +246,13 @@ Spectator.describe WellKnownController do
       end
     {% end %}
   {% end %}
+
+  context "oauth-protected-resource/mcp/" do
+    it "returns the host as the resource identifier" do
+      get "/.well-known/oauth-protected-resource/mcp/"
+      expect(JSON.parse(response.body)["resource"]).to eq("https://test.test")
+    end
+  end
 
   context "oauth-authorization-server" do
     it "returns 200" do
@@ -290,7 +297,7 @@ Spectator.describe WellKnownController do
 
     it "returns the token endpoint auth methods supported" do
       get "/.well-known/oauth-authorization-server"
-      expect(JSON.parse(response.body)["token_endpoint_auth_methods_supported"]).to eq(["client_secret_basic"])
+      expect(JSON.parse(response.body)["token_endpoint_auth_methods_supported"]).to eq(["client_secret_basic", "client_secret_post"])
     end
 
     it "returns the code challenge methods supported" do

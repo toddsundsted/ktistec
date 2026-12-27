@@ -260,6 +260,16 @@ Spectator.describe SettingsController do
             .to change { account.reload!.sessions.size }.from(3).to(0)
         end
 
+        context "given an OAuth access token" do
+          let_create!(:oauth2_provider_client, named: oauth_client)
+          let_create!(:oauth2_provider_access_token, named: nil, client: oauth_client, account: account)
+
+          it "invalidates the access token" do
+            expect { post "/settings/actor", headers, "password=foobarbaz1%21" }
+              .to change { OAuth2::Provider::AccessToken.count(account: account) }.from(1).to(0)
+          end
+        end
+
         it "redirects to the sign-in page" do
           post "/settings/actor", headers, "password=foobarbaz1%21"
           expect(response.status_code).to eq(302)

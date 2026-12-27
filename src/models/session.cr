@@ -32,12 +32,6 @@ class Session
     new(account: account)
   end
 
-  # Removes every session associated with an account.
-  #
-  def self.invalidate_for(account : Account)
-    exec("DELETE FROM sessions WHERE account_id = ?", account.id)
-  end
-
   def body
     JSON.parse(body_json)
   end

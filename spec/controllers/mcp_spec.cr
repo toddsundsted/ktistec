@@ -102,7 +102,24 @@ Spectator.describe MCPController do
     expect(parsed["error"]["message"]).to eq(message)
   end
 
+  let(challenge) { %q|Bearer resource_metadata="https://test.test/.well-known/oauth-protected-resource/mcp"| }
+
+  describe "OPTIONS /mcp" do
+    it "returns not found" do
+      options "/mcp/", authenticated_headers
+      expect(response.status_code).to eq(404)
+    end
+  end
+
   describe "GET /mcp" do
+    it "returns unauthorized" do
+      get "/mcp"
+      expect(response.status_code).to eq(401)
+      expect(response.headers["WWW-Authenticate"]).to eq(challenge)
+      expect(response.content_type).to contain("application/json")
+      expect(response.body).to match(/"unauthorized"/)
+    end
+
     it "returns method not allowed" do
       get "/mcp", authenticated_headers
       expect(response.status_code).to eq(405)
@@ -110,9 +127,32 @@ Spectator.describe MCPController do
       expect(response.content_type).to contain("application/json")
       expect(response.body).to match(/"method not allowed"/)
     end
+
+    it "returns not found" do
+      get "/mcp/", authenticated_headers
+      expect(response.status_code).to eq(404)
+      expect(response.content_type).to contain("application/json")
+      expect(response.body).to match(/"not found"/)
+    end
   end
 
   describe "POST /mcp" do
+    it "returns unauthorized" do
+      post "/mcp"
+      expect(response.status_code).to eq(401)
+      expect(response.headers["WWW-Authenticate"]).to eq(challenge)
+      expect(response.headers["Access-Control-Expose-Headers"]).to eq("WWW-Authenticate")
+      expect(response.content_type).to contain("application/json")
+      expect(response.body).to match(/"unauthorized"/)
+    end
+
+    it "returns not found" do
+      post "/mcp/", authenticated_headers
+      expect(response.status_code).to eq(404)
+      expect(response.content_type).to contain("application/json")
+      expect(response.body).to match(/"not found"/)
+    end
+
     context "with MCP initialize request" do
       let(json) do
         %Q|

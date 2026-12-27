@@ -1,4 +1,5 @@
 require "../framework/controller"
+require "../framework/ext/params"
 require "../services/oauth2/client_registration"
 require "../models/oauth2/provider/client"
 require "../models/oauth2/provider/access_token"
@@ -12,13 +13,38 @@ class OAuth2Controller
 
   Log = ::Log.for("oauth2")
 
+  # Returns the redirect URI with the response parameters added to its
+  # query.
+  #
+  def self.authorization_response_uri(redirect_uri : String, **params : String?) : URI
+    URI.parse(redirect_uri).update_query_params do |query|
+      params.each do |name, value|
+        query[name.to_s] = value if value
+      end
+    end
+  end
+
   skip_auth ["/oauth/register", "/oauth/token"], OPTIONS, POST
+
+  # responses may contain tokens or credentials (RFC 6749, section 5.1)
+  before_all "/oauth/*" do |env|
+    env.response.headers["Cache-Control"] = "no-store"
+    env.response.headers["Pragma"] = "no-cache"
+  end
 
   private macro set_headers
     env.response.headers.add("Access-Control-Allow-Origin", "*")
     env.response.headers.add("Access-Control-Allow-Methods", "POST, OPTIONS")
     env.response.headers.add("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version")
+    env.response.headers.add("Access-Control-Expose-Headers", "WWW-Authenticate")
     env.response.content_type = "application/json"
+  end
+
+  # a 401 must include a challenge (RFC 9110, section 15.5.2), and it
+  # must match the scheme the client used (RFC 6749, section 5.2).
+  private macro unauthorized_with_challenge(error_description)
+    env.response.headers["WWW-Authenticate"] = %q(Basic realm="oauth")
+    unauthorized "oauth/error", error: "invalid_client", error_description: {{error_description}}
   end
 
   options "/oauth/register" do |env|
@@ -33,13 +59,13 @@ class OAuth2Controller
     body = env.request.body.not_nil!.gets_to_end
     unless body.valid_encoding?
       Log.debug { "Invalid UTF-8" }
-      bad_request "Invalid UTF-8"
+      bad_request "oauth/error", error: "invalid_client_metadata", error_description: "Invalid UTF-8"
     end
     begin
       json = JSON.parse(body)
     rescue JSON::ParseException
       Log.debug { "Invalid JSON" }
-      bad_request "Invalid JSON"
+      bad_request "oauth/error", error: "invalid_client_metadata", error_description: "Invalid JSON"
     end
 
     client_name_raw = json["client_name"]?
@@ -57,7 +83,7 @@ class OAuth2Controller
         redirect_uris = redirect_uris_as_array.map(&.as_s)
       else
         Log.debug { "`redirect_uris` must be a string or array of strings" }
-        bad_request "`redirect_uris` must be a string or array of strings"
+        bad_request "oauth/error", error: "invalid_redirect_uri", error_description: "`redirect_uris` must be a string or array of strings"
       end
     end
 
@@ -71,28 +97,33 @@ class OAuth2Controller
     in OAuth2::ClientRegistration::Success
       client = result.client
       env.response.status_code = 201
+      # every client is issued a secret and must use it, even if the
+      # client asked for a `token_endpoint_auth_method` of `none`. the
+      # response must say so (RFC 7591, section 3.2.1).
       {
-        "client_id"     => client.client_id,
-        "client_secret" => client.client_secret,
-        "client_name"   => client.client_name,
-        "redirect_uris" => client.redirect_uris.split,
+        "client_id"                  => client.client_id,
+        "client_secret"              => client.client_secret,
+        "client_secret_expires_at"   => 0,
+        "token_endpoint_auth_method" => "client_secret_basic",
+        "client_name"                => client.client_name,
+        "redirect_uris"              => client.redirect_uris.split,
       }.to_json
     in OAuth2::ClientRegistration::Failure
       Log.debug { result.error }
-      bad_request result.error
+      # `error_description` must be ASCII (RFC 7591, section 3.2.2)
+      bad_request "oauth/error", error: "invalid_client_metadata", error_description: result.error.dump_unquoted
     end
   end
 
   record AuthorizationCode,
     account_id : Int64,
-    client_id : String,
     redirect_uri : String,
     code_challenge : String?,
     code_challenge_method : String?,
     expires_at : Time,
     scope : String
 
-  class_property authorization_codes = {} of String => AuthorizationCode
+  class_property authorization_codes = {} of {String, String} => AuthorizationCode
 
   get "/oauth/authorize" do |env|
     client_id = env.params.query["client_id"]?.presence
@@ -130,7 +161,7 @@ class OAuth2Controller
       bad_request "Invalid `client_id`"
     end
 
-    unless client.redirect_uris.split.includes?(redirect_uri)
+    unless client.registered_redirect_uri?(redirect_uri)
       Log.debug { "Invalid `redirect_uri`: #{redirect_uri}" }
       bad_request "Invalid `redirect_uri`"
     end
@@ -186,7 +217,7 @@ class OAuth2Controller
       bad_request "Invalid `client_id`"
     end
 
-    unless client.redirect_uris.split.includes?(redirect_uri)
+    unless client.registered_redirect_uri?(redirect_uri)
       Log.debug { "Invalid `redirect_uri`: #{redirect_uri}" }
       bad_request "Invalid `redirect_uri`"
     end
@@ -196,10 +227,14 @@ class OAuth2Controller
       bad_request "Unsupported `response_type`"
     end
 
+    out_of_band = redirect_uri == OAuth2::Provider::Client::RedirectURI::OOB
+
     if env.params.body["deny"]?
       OAuth2::ClientRegistration.remove_provisional(client)
-      redirect_uri = URI.parse(redirect_uri)
-      redirect_uri.query = "error=access_denied&state=#{state}"
+      if out_of_band
+        ok "oauth/out_of_band", env: env, client: client, code: nil
+      end
+      response_uri = authorization_response_uri(redirect_uri, error: "access_denied", state: state)
     else
       OAuth2::ClientRegistration.persist(client)
 
@@ -207,9 +242,8 @@ class OAuth2Controller
 
       code = Random::Secure.urlsafe_base64
 
-      @@authorization_codes[code] = AuthorizationCode.new(
+      @@authorization_codes[{client.client_id, code}] = AuthorizationCode.new(
         account_id: env.account.id.not_nil!,
-        client_id: client.client_id,
         redirect_uri: redirect_uri,
         code_challenge: code_challenge,
         code_challenge_method: code_challenge_method,
@@ -217,11 +251,13 @@ class OAuth2Controller
         scope: scope,
       )
 
-      redirect_uri = URI.parse(redirect_uri)
-      redirect_uri.query = "code=#{code}&state=#{state}"
+      if out_of_band
+        ok "oauth/out_of_band", env: env, client: client, code: code
+      end
+      response_uri = authorization_response_uri(redirect_uri, code: code, state: state)
     end
 
-    env.response.redirect redirect_uri.to_s
+    redirect response_uri
   end
 
   options "/oauth/token" do |env|
@@ -238,7 +274,7 @@ class OAuth2Controller
         env.params.body.presence || env.params.json.presence
       rescue Kemal::Exceptions::BadRequest
         Log.debug { "Invalid request body" }
-        bad_request "Invalid request body"
+        bad_request "oauth/error", error: "invalid_request", error_description: "Invalid request body"
       end
 
     if params
@@ -261,85 +297,89 @@ class OAuth2Controller
       "auth_basic=#{auth_header && auth_header.starts_with?("Basic ")}"
     end
 
+    unless grant_type
+      Log.debug { "`grant_type` is required" }
+      bad_request "oauth/error", error: "invalid_request", error_description: "`grant_type` is required"
+    end
+
     unless grant_type == "authorization_code"
       Log.debug { "Unsupported `grant_type`: #{grant_type}" }
-      bad_request "Unsupported `grant_type`"
+      bad_request "oauth/error", error: "unsupported_grant_type", error_description: "Unsupported `grant_type`"
     end
 
     unless code
       Log.debug { "`code` is required" }
-      bad_request "`code` is required"
+      bad_request "oauth/error", error: "invalid_request", error_description: "`code` is required"
     end
 
-    auth_code = @@authorization_codes.delete(code)
+    # identify and authenticate the client. a client that was issued a
+    # secret must authenticate with it (RFC 6749, section 4.1.3), and
+    # every client is issued a secret.
+
+    if (auth = env.request.headers["Authorization"]?) && auth.starts_with?("Basic ")
+      credentials =
+        begin
+          Base64.decode_string(auth[6..-1])
+        rescue Base64::Error
+          ""
+        end
+      basic_client_id, _, basic_client_secret = credentials.partition(':')
+      client = OAuth2::Provider::Client.find?(client_id: basic_client_id)
+      unless client && basic_client_secret == client.client_secret
+        Log.debug { "Invalid client credentials" }
+        unauthorized_with_challenge "Invalid client credentials"
+      end
+    else
+      client = client_id ? OAuth2::Provider::Client.find?(client_id: client_id) : nil
+      unless client
+        Log.debug { "Invalid `client_id`" }
+        bad_request "oauth/error", error: "invalid_client", error_description: "Invalid `client_id`"
+      end
+      unless client_secret == client.client_secret
+        Log.debug { "Invalid `client_secret`" }
+        unauthorized_with_challenge "Invalid `client_secret`"
+      end
+    end
+
+    # look the code up with the identity of the client. a code issued
+    # to another client is not found.
+
+    auth_code = @@authorization_codes.delete({client.client_id, code})
     unless auth_code
       Log.debug { "Invalid `code`" }
-      bad_request "Invalid `code`"
+      bad_request "oauth/error", error: "invalid_grant", error_description: "Invalid `code`"
     end
     if auth_code.expires_at < Time.utc
       Log.debug { "Expired `code`" }
-      bad_request "Expired `code`"
+      bad_request "oauth/error", error: "invalid_grant", error_description: "Expired `code`"
     end
 
     unless redirect_uri && redirect_uri == auth_code.redirect_uri
       Log.debug { "Invalid `redirect_uri`: provided=#{redirect_uri} expected=#{auth_code.redirect_uri}" }
-      bad_request "Invalid `redirect_uri`"
+      bad_request "oauth/error", error: "invalid_grant", error_description: "Invalid `redirect_uri`"
     end
 
-    # PKCE verification is only required if code_challenge was provided during authorization
+    # PKCE verification is only required if code_challenge was
+    # provided during authorization. conversely, a code_verifier for
+    # a code without a challenge means the code was injected.
+
+    if code_verifier && !auth_code.code_challenge
+      Log.debug { "`code_verifier` without `code_challenge`" }
+      bad_request "oauth/error", error: "invalid_request", error_description: "`code_verifier` without `code_challenge`"
+    end
+
     if auth_code.code_challenge
       unless code_verifier
         Log.debug { "`code_verifier` is required" }
-        bad_request "`code_verifier` is required"
+        bad_request "oauth/error", error: "invalid_request", error_description: "`code_verifier` is required"
       end
 
       computed_challenge = Base64.urlsafe_encode(Digest::SHA256.digest(code_verifier), padding: false)
       unless computed_challenge == auth_code.code_challenge
         Log.debug { "Invalid `code_verifier`" }
-        bad_request "Invalid `code_verifier`"
+        bad_request "oauth/error", error: "invalid_grant", error_description: "Invalid `code_verifier`"
       end
     end
-
-    client_id_param = client_id
-    client_secret_param = client_secret
-
-    client =
-      if (auth = env.request.headers["Authorization"]?) && auth.starts_with?("Basic ")
-        credentials = Base64.decode_string(auth[6..-1])
-        client_id, client_secret = credentials.split(':', 2)
-        c = OAuth2::Provider::Client.find?(client_id: client_id)
-        unless c && client_secret == c.client_secret
-          Log.debug { "Invalid client credentials" }
-          unauthorized "Invalid client credentials"
-        end
-        c
-      else
-        client_id = client_id_param
-        unless client_id && client_id == auth_code.client_id
-          Log.debug { "Invalid `client_id`" }
-          bad_request "Invalid `client_id`"
-        end
-        c = OAuth2::Provider::Client.find?(client_id: client_id)
-        unless c
-          Log.debug { "Invalid `client_id`" }
-          bad_request "Invalid `client_id`"
-        end
-        # require client authentication: either `client_secret` (any
-        # client that registered with one) or a PKCE-protected auth
-        # code (the verifier was already validated against
-        # `code_challenge` above). `client_id` alone is not a secret.
-        unless client_secret_param || auth_code.code_challenge
-          Log.debug { "Client authentication required" }
-          unauthorized "Client authentication required"
-        end
-        if client_secret_param
-          unless client_secret_param == c.client_secret
-            Log.debug { "Invalid `client_secret`" }
-            unauthorized "Invalid `client_secret`"
-          end
-        end
-        c
-      end
 
     # track client activity
     client.assign(last_accessed_at: Time.utc).save

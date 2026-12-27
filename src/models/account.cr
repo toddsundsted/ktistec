@@ -199,6 +199,16 @@ class Account
 
   has_many last_times
 
+  # Revokes all access to this account.
+  #
+  # NOTE: Pending OAuth authorization codes are not revoked.
+  #
+  def revoke_access
+    # access tokens must go first. a request that uses a valid access token creates a new session.
+    self.class.exec("DELETE FROM oauth_access_tokens WHERE account_id = ?", id)
+    self.class.exec("DELETE FROM sessions WHERE account_id = ?", id)
+  end
+
   private LAST_TIMELINE_CHECKED_AT      = "last_timeline_checked_at"
   private LAST_NOTIFICATIONS_CHECKED_AT = "last_notifications_checked_at"
 

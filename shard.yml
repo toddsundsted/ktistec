@@ -33,7 +33,7 @@ development_dependencies:
     github: crystal-ameba/ameba
     version: ~> 1.7.0
 
-crystal: 1.19.1
+crystal: 1.19.2
 
 libraries:
   libsqlite3: ">= 3.35.0"

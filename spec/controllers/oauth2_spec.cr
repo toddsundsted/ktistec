@@ -175,7 +175,12 @@ Spectator.describe OAuth2Controller do
 
       it "warns that the application is not verified" do
         get "/oauth/authorize?#{query}", headers: HTML_HEADERS
-        expect(response.body).to contain("Ktistec hasn't verified this application.")
+        expect(response.body).to contain("Ktistec hasn't verified this application")
+      end
+
+      it "warns to check the address before approving" do
+        get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+        expect(response.body).to contain("Only approve if you recognize the address")
       end
 
       let(destination) { XML.parse_html(response.body).xpath_string("normalize-space(//p[contains(.,'you will be sent to')])") }
@@ -195,6 +200,20 @@ Spectator.describe OAuth2Controller do
         it "shows the redirect URI" do
           get "/oauth/authorize?#{query}", headers: HTML_HEADERS
           expect(destination).to contain("you will be sent to someapp://callback (")
+        end
+      end
+
+      context "with the out-of-band redirect URI" do
+        before_each { client.assign(redirect_uris: OAuth2::Provider::Client::RedirectURI::OOB).save }
+
+        it "says that a code will be shown" do
+          get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+          expect(response.body).to contain("By approving, you will be shown a code to copy")
+        end
+
+        it "does not warn to check an address" do
+          get "/oauth/authorize?#{query}", headers: HTML_HEADERS
+          expect(response.body).not_to contain("Only approve if you recognize the address")
         end
       end
 
@@ -352,6 +371,31 @@ Spectator.describe OAuth2Controller do
           it "retains the query" do
             post "/oauth/authorize", headers: HTML_HEADERS, body: body
             expect(response.headers["Location"]).to contain("?name=bob")
+          end
+        end
+      end
+
+      context "with the out-of-band redirect URI" do
+        before_each { client.assign(redirect_uris: OAuth2::Provider::Client::RedirectURI::OOB).save }
+
+        let(code_nodes) { XML.parse_html(response.body).xpath_nodes("//*[@id='authorization-code']") }
+
+        it "shows the code" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(OAuth2Controller.authorization_codes.has_key?({client.client_id, code_nodes.first.content})).to be_true
+        end
+
+        it "says to copy the code into the client" do
+          post "/oauth/authorize", headers: HTML_HEADERS, body: body
+          expect(response.body).to contain("Copy this code into")
+        end
+
+        context "when denied" do
+          let(body) { super + "&deny=1" }
+
+          it "says that access was denied" do
+            post "/oauth/authorize", headers: HTML_HEADERS, body: body
+            expect(response.body).to contain("You denied")
           end
         end
       end

@@ -227,8 +227,13 @@ class OAuth2Controller
       bad_request "Unsupported `response_type`"
     end
 
+    out_of_band = redirect_uri == OAuth2::Provider::Client::RedirectURI::OOB
+
     if env.params.body["deny"]?
       OAuth2::ClientRegistration.remove_provisional(client)
+      if out_of_band
+        ok "oauth/out_of_band", env: env, client: client, code: nil
+      end
       response_uri = authorization_response_uri(redirect_uri, error: "access_denied", state: state)
     else
       OAuth2::ClientRegistration.persist(client)
@@ -246,6 +251,9 @@ class OAuth2Controller
         scope: scope,
       )
 
+      if out_of_band
+        ok "oauth/out_of_band", env: env, client: client, code: code
+      end
       response_uri = authorization_response_uri(redirect_uri, code: code, state: state)
     end
 

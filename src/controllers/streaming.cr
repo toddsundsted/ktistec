@@ -128,7 +128,13 @@ class StreamingController
   # connections once, while testing at epiktistes.com -- poor thing
   # couldn't even connect to the database).
 
-  @@sessions_pools = Hash(Session, ConnectionPool).new { |h, k| h[k] = ConnectionPool.new(5) }
+  @@sessions_pools = Hash(Int64, ConnectionPool).new { |h, k| h[k] = ConnectionPool.new(5) }
+
+  # Returns the connection pool for the session.
+  #
+  def self.connection_pool(session : Session) : ConnectionPool
+    @@sessions_pools[session.id!]
+  end
 
   # Kemal serves HEAD with the GET handler but discards the body, so
   # writes never fail and a subscription would never end. Respond
@@ -137,7 +143,7 @@ class StreamingController
   private macro subscribe(*subjects, &block)
     next if env.request.method == "HEAD"
     Ktistec::Topic{{{subjects.splat}}}.tap do |%topic|
-      @@sessions_pools[env.session].push(env.response.@io)
+      connection_pool(env.session).push(env.response.@io)
       %topic.subscribe(timeout: 1.minute) do |{{block.args.join(",").id}}|
         if {{block.args.first.id}}
           Log.with_context(topic_id: %topic.object_id) do

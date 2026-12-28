@@ -226,6 +226,21 @@ Spectator.describe StreamingController do
     end
   end
 
+  describe ".connection_pool" do
+    let(session) { Session.new(register).save }
+
+    it "returns the same pool for the same session" do
+      same = Session.find(session.id) # ameba:disable Ktistec/PreferReloadInSpecs
+      same.string("key", "value")
+      expect(described_class.connection_pool(same)).to be(described_class.connection_pool(session))
+    end
+
+    it "returns a different pool for a different session" do
+      different = Session.new(session.account).save
+      expect(described_class.connection_pool(different)).not_to be(described_class.connection_pool(session))
+    end
+  end
+
   describe ".encode_baselines" do
     it "encodes no baselines" do
       expect(described_class.encode_baselines(Hash(Int64, Int64).new)).to be_empty

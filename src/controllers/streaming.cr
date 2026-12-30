@@ -84,21 +84,24 @@ class StreamingController
   # A "connection" is any subclass of `IO`.
   #
   class ConnectionPool
-    def initialize(capacity)
-      @connections = Array(IO?).new(capacity, nil)
-      @index = 0
-    end
-
     # Returns the capacity of the pool.
     #
-    def capacity
-      @connections.size
+    getter capacity : Int32
+
+    def initialize(@capacity)
+      @connections = Array(IO).new(capacity)
     end
 
     # Returns the number of connections in the pool.
     #
     def size
-      @connections.count(&.nil?.!)
+      @connections.size
+    end
+
+    # Returns `true` if there are no connections in the pool.
+    #
+    def empty?
+      @connections.empty?
     end
 
     # Pushes `connection` into the pool.
@@ -107,11 +110,18 @@ class StreamingController
     # removed from the pool, and returned.
     #
     def push(connection)
-      index = @index % @connections.size
-      last, @connections[index] = @connections[index], connection
-      @index += 1
-      last.close unless last.nil? || last.closed?
-      last
+      oldest = @connections.shift if size >= capacity
+      @connections << connection
+      oldest.close unless oldest.nil? || oldest.closed?
+      oldest
+    end
+
+    # Removes `connection` from the pool.
+    #
+    # Does nothing if the pool does not include `connection`.
+    #
+    def delete(connection) : Nil
+      @connections.delete(connection)
     end
 
     # Returns `true` if the pool includes `connection`.
@@ -132,8 +142,19 @@ class StreamingController
 
   # Returns the connection pool for the session.
   #
-  def self.connection_pool(session : Session) : ConnectionPool
+  private def self.connection_pool(session : Session) : ConnectionPool
     @@sessions_pools[session.id!]
+  end
+
+  # Releases a connection from the session's connection pool.
+  #
+  # Removes the pool if it is empty.
+  #
+  private def self.release_connection(session : Session, connection : IO) : Nil
+    if (pool = @@sessions_pools[session.id!]?)
+      pool.delete(connection)
+      @@sessions_pools.delete(session.id!) if pool.empty?
+    end
   end
 
   # Kemal serves HEAD with the GET handler but discards the body, so
@@ -142,8 +163,9 @@ class StreamingController
   #
   private macro subscribe(*subjects, &block)
     next if env.request.method == "HEAD"
+    %connection = env.response.@io
     Ktistec::Topic{{{subjects.splat}}}.tap do |%topic|
-      connection_pool(env.session).push(env.response.@io)
+      connection_pool(env.session).push(%connection)
       %topic.subscribe(timeout: 1.minute) do |{{block.args.join(",").id}}|
         if {{block.args.first.id}}
           Log.with_context(topic_id: %topic.object_id) do
@@ -155,6 +177,8 @@ class StreamingController
       rescue HTTP::Server::ClientError | IO::Error
         stop
       end
+    ensure
+      release_connection(env.session, %connection)
     end
   end
 

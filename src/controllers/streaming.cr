@@ -167,6 +167,9 @@ class StreamingController
     Ktistec::Topic{{{subjects.splat}}}.tap do |%topic|
       connection_pool(env.session).push(%connection)
       %topic.subscribe(timeout: 1.minute) do |{{block.args.join(",").id}}|
+        # the user may have been logged out since the last update. `env`
+        # remembers its session, so use a new context to check again.
+        stop unless HTTP::Server::Context.new(env.request, env.response).account?
         if {{block.args.first.id}}
           Log.with_context(topic_id: %topic.object_id) do
             {{block.body}}

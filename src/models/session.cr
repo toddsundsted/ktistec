@@ -100,12 +100,16 @@ class Session
     end
   end
 
+  MAX_AGE = 1.month
+
+  # Finds a session given its JWT.
+  #
+  # Returns `nil` if the session is older than `MAX_AGE`.
+  #
   def self.find_by_jwt?(jwt)
-    if (payload = Ktistec::JWT.decode(jwt))
-      unless Ktistec::JWT.expired?(payload)
-        Session.find(session_key: payload["jti"].as_s)
-      end
-    end
+    payload = Ktistec::JWT.decode(jwt)
+    session = Session.find(session_key: payload["jti"].as_s)
+    session if session.created_at > MAX_AGE.ago
   rescue Ktistec::JWT::Error | Ktistec::Model::NotFound
   end
 

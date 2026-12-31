@@ -129,16 +129,32 @@ Spectator.describe Session do
   describe ".find_by_jwt?" do
     let(jwt) { subject.generate_jwt }
 
-    it "returns the session" do
-      expect(described_class.find_by_jwt?(jwt)).to eq(subject)
-    end
-
     it "returns nil" do
       expect(described_class.find_by_jwt?(described_class.new.generate_jwt)).to be_nil
     end
 
     it "returns nil" do
       expect(described_class.find_by_jwt?("garbage.garbage.garbage")).to be_nil
+    end
+
+    it "returns the session" do
+      expect(described_class.find_by_jwt?(jwt)).to eq(subject)
+    end
+
+    context "given a session created less than a month ago" do
+      before_each { subject.assign(created_at: 25.days.ago).save }
+
+      it "returns the session" do
+        expect(described_class.find_by_jwt?(jwt)).to eq(subject)
+      end
+    end
+
+    context "given a session created more than a month ago" do
+      before_each { subject.assign(created_at: 35.days.ago).save }
+
+      it "returns nil" do
+        expect(described_class.find_by_jwt?(jwt)).to be_nil
+      end
     end
   end
 

@@ -117,8 +117,8 @@ class Session
     delete = <<-QUERY
       DELETE FROM sessions
        WHERE (account_id IS NULL AND updated_at < datetime('now', '-1 hour'))
-          OR (updated_at < datetime('now', '-1 month'))
+          OR (created_at < ?)
     QUERY
-    exec(delete)
+    exec(delete, MAX_AGE.ago)
   end
 end

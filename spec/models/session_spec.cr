@@ -162,7 +162,7 @@ Spectator.describe Session do
     let(anonymous) { described_class.new.save }
     let(authenticated) { described_class.new(account).save }
 
-    context "given an old, anonymous session" do
+    context "given an anonymous session not updated in the last hour" do
       before_each do
         Ktistec.database.exec(
           "UPDATE sessions SET updated_at = datetime('now', '-2 hours') WHERE id IN (?, ?)",
@@ -176,15 +176,10 @@ Spectator.describe Session do
       end
     end
 
-    context "givan an old, authenticated session" do
-      before_each do
-        Ktistec.database.exec(
-          "UPDATE sessions SET updated_at = datetime('now', '-35 days') WHERE id = ?",
-          authenticated.id,
-        )
-      end
+    context "given an authenticated session created more than a month ago" do
+      before_each { authenticated.assign(created_at: 35.days.ago).save }
 
-      it "destroys the old session" do
+      it "destroys the authenticated session" do
         expect { Session.clean_up_stale_sessions }.to change { Session.count }.by(-1)
       end
     end

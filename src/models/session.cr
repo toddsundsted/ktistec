@@ -94,10 +94,7 @@ class Session
   @jwt : String?
 
   def generate_jwt
-    @jwt ||= begin
-      payload = {"jti" => session_key, "iat" => Time.utc}
-      Ktistec::JWT.encode(payload)
-    end
+    @jwt ||= Ktistec::JWT.encode({"jti" => session_key})
   end
 
   MAX_AGE = 1.month

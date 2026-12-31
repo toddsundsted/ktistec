@@ -97,7 +97,7 @@ class Session
     @jwt ||= Ktistec::JWT.encode({"jti" => session_key})
   end
 
-  MAX_AGE = 1.month
+  MAX_AGE = 30.days
 
   # Finds a session given its JWT.
   #

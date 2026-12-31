@@ -1,4 +1,5 @@
 require "crypto/subtle"
+require "json"
 require "openssl/hmac"
 
 module Ktistec

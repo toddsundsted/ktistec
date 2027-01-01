@@ -2794,17 +2794,33 @@ Spectator.describe InboxesController do
         expect(response.status_code).to eq(400)
       end
 
+      context "an activity that is not in the database" do
+        let_build(:activity, actor: other)
+
+        before_each do
+          undo.assign(object: activity)
+        end
+
+        context "and the signature is not valid" do
+          let(headers) { Ktistec::Signature.sign(other, "", "{}", "") }
+
+          it "succeeds" do
+            post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld
+            expect(response.status_code).to eq(200)
+          end
+
+          it "makes no outbound requests" do
+            post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld
+            expect(HTTP::Client.requests).to be_empty
+          end
+        end
+      end
+
       context "an announce" do
         let_create(:announce, actor: other)
 
         before_each do
           undo.assign(object: announce)
-        end
-
-        it "returns 400 if related activity does not exist" do
-          announce.destroy
-          post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld(recursive: false)
-          expect(response.status_code).to eq(400)
         end
 
         it "returns 400 if the announce and undo aren't from the same actor" do
@@ -2860,15 +2876,6 @@ Spectator.describe InboxesController do
             expect { post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld }
               .to change { announce.reload!.undone_at }
           end
-
-          context "but there is no record of the announce" do
-            before_each { announce.destroy }
-
-            it "returns 400" do
-              post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld
-              expect(response.status_code).to eq(400)
-            end
-          end
         end
       end
 
@@ -2877,12 +2884,6 @@ Spectator.describe InboxesController do
 
         before_each do
           undo.assign(object: like)
-        end
-
-        it "returns 400 if related activity does not exist" do
-          like.destroy
-          post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld(recursive: false)
-          expect(response.status_code).to eq(400)
         end
 
         it "returns 400 if the like and undo aren't from the same actor" do
@@ -2930,12 +2931,6 @@ Spectator.describe InboxesController do
 
         before_each do
           undo.assign(object: dislike)
-        end
-
-        it "returns 400 if related activity does not exist" do
-          dislike.destroy
-          post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld(recursive: false)
-          expect(response.status_code).to eq(400)
         end
 
         it "returns 400 if the dislike and undo aren't from the same actor" do
@@ -2988,12 +2983,6 @@ Spectator.describe InboxesController do
         it "returns 400 if relationship does not exist" do
           relationship.destroy
           post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld
-          expect(response.status_code).to eq(400)
-        end
-
-        it "returns 400 if related activity does not exist" do
-          follow.destroy
-          post "/actors/#{actor.username}/inbox", headers, undo.to_json_ld(recursive: false)
           expect(response.status_code).to eq(400)
         end
 
@@ -3755,6 +3744,15 @@ Spectator.describe InboxesController do
         end
 
         let(headers) { Ktistec::Signature.sign(community, "https://test.test/actors/#{actor.username}/inbox", wrapped_json, "application/json") }
+
+        context "of an activity that is not in the database" do
+          let_build(:activity, actor: lemmy_user)
+
+          it "is successful" do
+            post "/actors/#{actor.username}/inbox", headers, wrapped_json
+            expect(response.status_code).to eq(200)
+          end
+        end
 
         context "of a Like" do
           let_create(:like, named: :activity, actor: lemmy_user, object: object)

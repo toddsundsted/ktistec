@@ -129,10 +129,6 @@ Spectator.describe Session do
   describe ".find_by_jwt?" do
     let(jwt) { subject.generate_jwt }
 
-    it "returns the session" do
-      expect(described_class.find_by_jwt?(jwt)).to eq(subject)
-    end
-
     it "returns nil" do
       expect(described_class.find_by_jwt?(described_class.new.generate_jwt)).to be_nil
     end
@@ -140,13 +136,33 @@ Spectator.describe Session do
     it "returns nil" do
       expect(described_class.find_by_jwt?("garbage.garbage.garbage")).to be_nil
     end
+
+    it "returns the session" do
+      expect(described_class.find_by_jwt?(jwt)).to eq(subject)
+    end
+
+    context "given a session created less than a month ago" do
+      before_each { subject.assign(created_at: 25.days.ago).save }
+
+      it "returns the session" do
+        expect(described_class.find_by_jwt?(jwt)).to eq(subject)
+      end
+    end
+
+    context "given a session created more than a month ago" do
+      before_each { subject.assign(created_at: 35.days.ago).save }
+
+      it "returns nil" do
+        expect(described_class.find_by_jwt?(jwt)).to be_nil
+      end
+    end
   end
 
   describe ".clean_up_stale_sessions" do
     let(anonymous) { described_class.new.save }
     let(authenticated) { described_class.new(account).save }
 
-    context "given an old, anonymous session" do
+    context "given an anonymous session not updated in the last hour" do
       before_each do
         Ktistec.database.exec(
           "UPDATE sessions SET updated_at = datetime('now', '-2 hours') WHERE id IN (?, ?)",
@@ -160,15 +176,10 @@ Spectator.describe Session do
       end
     end
 
-    context "givan an old, authenticated session" do
-      before_each do
-        Ktistec.database.exec(
-          "UPDATE sessions SET updated_at = datetime('now', '-35 days') WHERE id = ?",
-          authenticated.id,
-        )
-      end
+    context "given an authenticated session created more than a month ago" do
+      before_each { authenticated.assign(created_at: 35.days.ago).save }
 
-      it "destroys the old session" do
+      it "destroys the authenticated session" do
         expect { Session.clean_up_stale_sessions }.to change { Session.count }.by(-1)
       end
     end

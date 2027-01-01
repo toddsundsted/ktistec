@@ -94,18 +94,19 @@ class Session
   @jwt : String?
 
   def generate_jwt
-    @jwt ||= begin
-      payload = {"jti" => session_key, "iat" => Time.utc}
-      Ktistec::JWT.encode(payload)
-    end
+    @jwt ||= Ktistec::JWT.encode({"jti" => session_key})
   end
 
+  MAX_AGE = 30.days
+
+  # Finds a session given its JWT.
+  #
+  # Returns `nil` if the session is older than `MAX_AGE`.
+  #
   def self.find_by_jwt?(jwt)
-    if (payload = Ktistec::JWT.decode(jwt))
-      unless Ktistec::JWT.expired?(payload)
-        Session.find(session_key: payload["jti"].as_s)
-      end
-    end
+    payload = Ktistec::JWT.decode(jwt)
+    session = Session.find(session_key: payload["jti"].as_s)
+    session if session.created_at > MAX_AGE.ago
   rescue Ktistec::JWT::Error | Ktistec::Model::NotFound
   end
 
@@ -113,8 +114,8 @@ class Session
     delete = <<-QUERY
       DELETE FROM sessions
        WHERE (account_id IS NULL AND updated_at < datetime('now', '-1 hour'))
-          OR (updated_at < datetime('now', '-1 month'))
+          OR (created_at < ?)
     QUERY
-    exec(delete)
+    exec(delete, MAX_AGE.ago)
   end
 end

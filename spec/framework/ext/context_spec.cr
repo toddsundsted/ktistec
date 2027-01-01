@@ -27,7 +27,7 @@ Spectator.describe HTTP::Server::Context do
     expect(payload["jti"]).not_to be_nil
   end
 
-  let(payload) { {jti: session.session_key, iat: Time.utc} }
+  let(payload) { {jti: session.session_key} }
   let(jwt) { Ktistec::JWT.encode(payload) }
 
   context "anonymous session" do
@@ -38,8 +38,8 @@ Spectator.describe HTTP::Server::Context do
       expect(JSON.parse(response.body).dig("session_key")).to eq(session.session_key)
     end
 
-    context "with expired token" do
-      let(payload) { {jti: session.session_key, iat: 1.year.ago} }
+    context "with expired session" do
+      before_each { session.assign(created_at: 1.year.ago).save }
 
       it "creates a new session" do
         get "/foo/bar/session", HTTP::Headers{"Authorization" => "Bearer #{jwt}"}
@@ -48,7 +48,7 @@ Spectator.describe HTTP::Server::Context do
     end
 
     context "with invalid token" do
-      let(payload) { {jti: "invalid session key", iat: Time.utc} }
+      let(payload) { {jti: "invalid session key"} }
 
       it "creates a new session" do
         get "/foo/bar/session", HTTP::Headers{"Authorization" => "Bearer #{jwt}"}
@@ -75,8 +75,8 @@ Spectator.describe HTTP::Server::Context do
       expect(JSON.parse(response.body).dig("session_key")).to eq(session.session_key)
     end
 
-    context "with expired token" do
-      let(payload) { {jti: session.session_key, iat: 1.year.ago} }
+    context "with expired session" do
+      before_each { session.assign(created_at: 1.year.ago).save }
 
       it "creates a new session" do
         get "/foo/bar/session", HTTP::Headers{"Cookie" => "__Host-AuthToken=#{jwt}"}
@@ -85,7 +85,7 @@ Spectator.describe HTTP::Server::Context do
     end
 
     context "with invalid token" do
-      let(payload) { {jti: "invalid session key", iat: Time.utc} }
+      let(payload) { {jti: "invalid session key"} }
 
       it "creates a new session" do
         get "/foo/bar/session", HTTP::Headers{"Cookie" => "__Host-AuthToken=#{jwt}"}

@@ -4,8 +4,25 @@ require "../../src/services/feed/backend/criteria"
 require "../spec_helper/controller"
 require "../spec_helper/factory"
 
+# redefine as public for testing
+class StreamingController
+  def self.connection_pool(session : Session) : ConnectionPool
+    previous_def(session)
+  end
+
+  def self.release_connection(session : Session, connection : IO) : Nil
+    previous_def(session, connection)
+  end
+
+  def self.clear_connection_pools!
+    @@sessions_pools.clear
+  end
+end
+
 Spectator.describe StreamingController do
   setup_spec
+
+  before_each { described_class.clear_connection_pools! }
 
   # successful requests are tested with HEAD, which runs a route's
   # lookup and returns without subscribing (see `subscribe`).
@@ -222,6 +239,43 @@ Spectator.describe StreamingController do
           get "/stream/feeds/#{other.id}/preview"
           expect(response.status_code).to eq(404)
         end
+      end
+    end
+  end
+
+  describe ".connection_pool" do
+    let(session) { Session.new(register).save }
+
+    it "returns the same pool for the same session" do
+      same = Session.find(session.id) # ameba:disable Ktistec/PreferReloadInSpecs
+      same.string("key", "value")
+      expect(described_class.connection_pool(same)).to be(described_class.connection_pool(session))
+    end
+
+    it "returns a different pool for a different session" do
+      different = Session.new(session.account).save
+      expect(described_class.connection_pool(different)).not_to be(described_class.connection_pool(session))
+    end
+  end
+
+  describe ".release_connection" do
+    let(session) { Session.new(register).save }
+
+    let(connection) { IO::Memory.new }
+
+    before_each { described_class.connection_pool(session).push(connection) }
+
+    it "removes the pool" do
+      expect { described_class.release_connection(session, connection) }.to change { described_class.connection_pool(session) }
+    end
+
+    context "given another connection in the pool" do
+      let(another) { IO::Memory.new }
+
+      before_each { described_class.connection_pool(session).push(another) }
+
+      it "does not remove the pool" do
+        expect { described_class.release_connection(session, connection) }.not_to change { described_class.connection_pool(session) }
       end
     end
   end
@@ -777,11 +831,11 @@ Spectator.describe StreamingController::ConnectionPool do
     end
 
     context "given a pool at capacity" do
+      let(old_connection) { IO::Memory.new }
+
       before_each do
-        subject.capacity.times do
-          connection = IO::Memory.new
-          subject.push(connection)
-        end
+        subject.push(old_connection)
+        subject.push(IO::Memory.new)
       end
 
       pre_condition { expect(subject.size).to eq(2) }
@@ -805,11 +859,48 @@ Spectator.describe StreamingController::ConnectionPool do
         let(removed) { subject.push(new_connection).not_nil! }
 
         it "removes the oldest connection from the pool" do
+          expect(removed).to be(old_connection)
           expect(subject).not_to contain(removed)
         end
 
         it "closes the removed connection" do
           expect(removed.closed?).to be(true)
+        end
+      end
+    end
+  end
+
+  describe "#delete" do
+    subject { described_class.new(2) }
+
+    let(connection) { IO::Memory.new }
+
+    before_each { subject.push(connection) }
+
+    pre_condition { expect(subject).to contain(connection) }
+
+    it "removes the connection from the pool" do
+      subject.delete(connection)
+      expect(subject).not_to contain(connection)
+    end
+
+    context "given a pool at capacity" do
+      let(other_connection) { IO::Memory.new }
+      let(new_connection) { IO::Memory.new }
+
+      before_each { subject.push(other_connection) }
+
+      it "does not make room for a new connection" do
+        subject.push(new_connection)
+        expect(subject).not_to contain(connection)
+      end
+
+      context "when a connection is deleted" do
+        before_each { subject.delete(other_connection) }
+
+        it "makes room for a new connection" do
+          subject.push(new_connection)
+          expect(subject).to contain(connection)
         end
       end
     end

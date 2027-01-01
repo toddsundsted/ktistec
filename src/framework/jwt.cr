@@ -1,4 +1,5 @@
 require "crypto/subtle"
+require "json"
 require "openssl/hmac"
 
 module Ktistec
@@ -30,10 +31,6 @@ module Ktistec
       JSON.parse(Base64.decode_string(hashed_payload))
     rescue ex : JSON::ParseException | Base64::Error | IndexError
       raise Error.new(ex.message)
-    end
-
-    def self.expired?(payload)
-      Time.parse_iso8601(payload["iat"].as_s) < Time.utc - 1.month
     end
 
     private def self.encode64(str)

@@ -14,7 +14,7 @@ Spectator.describe SessionsController do
 
   let_create!(:account, username: username, password: password)
   let(session) { Session.new(account).save }
-  let(payload) { {jti: session.session_key, iat: Time.utc} }
+  let(payload) { {jti: session.session_key} }
   let(jwt) { Ktistec::JWT.encode(payload) }
 
   describe "GET /sessions" do

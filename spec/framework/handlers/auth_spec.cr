@@ -29,7 +29,7 @@ Spectator.describe Ktistec::Auth do
   setup_spec
 
   describe "get /foo/bar/auth" do
-    let(payload) { {jti: session.session_key, iat: Time.utc} }
+    let(payload) { {jti: session.session_key} }
     let(jwt) { Ktistec::JWT.encode(payload) }
 
     context "anonymous session" do
@@ -112,7 +112,7 @@ Spectator.describe Ktistec::Auth do
   end
 
   describe "get /foo/bar/skip" do
-    let(payload) { {jti: session.session_key, iat: Time.utc} }
+    let(payload) { {jti: session.session_key} }
     let(jwt) { Ktistec::JWT.encode(payload) }
 
     context "anonymous session" do

@@ -104,7 +104,7 @@ class HTTP::Server::Context
       name: "__Host-AuthToken",
       value: jwt,
       path: "/",
-      max_age: 30.days,
+      max_age: Session::MAX_AGE,
       http_only: true,
       secure: true,
       samesite: HTTP::Cookie::SameSite::Lax,

@@ -3957,6 +3957,29 @@ Spectator.describe InboxesController do
 
         before_each { HTTP::Client.objects << object }
 
+        context "when the delete names no object" do
+          let_build(:delete, actor: moderator, object: nil)
+
+          it "returns 400" do
+            post "/actors/#{actor.username}/inbox", headers, wrapped_json
+            expect(response.status_code).to eq(400)
+          end
+        end
+
+        context "when the object is not in the database" do
+          before_each { object.destroy }
+
+          it "is successful" do
+            post "/actors/#{actor.username}/inbox", headers, wrapped_json
+            expect(response.status_code).to eq(200)
+          end
+
+          it "makes no outbound requests" do
+            post "/actors/#{actor.username}/inbox", headers, wrapped_json
+            expect(HTTP::Client.requests).to be_empty
+          end
+        end
+
         context "when the community is in the audience but is not followed" do
           it "does not save the Delete activity" do
             expect { post "/actors/#{actor.username}/inbox", headers, wrapped_json }
@@ -4319,6 +4342,15 @@ Spectator.describe InboxesController do
           it "returns 400" do
             post "/actors/#{actor.username}/inbox", headers, wrapped_json
             expect(response.status_code).to eq(400)
+          end
+
+          context "and the object is not in the database" do
+            before_each { object.destroy }
+
+            it "is successful" do
+              post "/actors/#{actor.username}/inbox", headers, wrapped_json
+              expect(response.status_code).to eq(200)
+            end
           end
         end
 

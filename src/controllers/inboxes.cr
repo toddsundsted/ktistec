@@ -418,14 +418,13 @@ class InboxesController
       ok
     end
 
-    # a directly-delivered `Delete` for an uncached object or actor is
+    # a `Delete`, direct or relayed, for an uncached object or actor is
     # a no-op -- there is nothing to delete. nevertheless, processing
     # those deletes runs multiple doomed fetches -- each bounded only
     # by the network timeout -- and deletes arrive in storms. this
     # fast-path addresses that.
 
-    if !inner_ld &&
-       activity.is_a?(ActivityPub::Activity::Delete) &&
+    if activity.is_a?(ActivityPub::Activity::Delete) &&
        (object_iri = activity.object_iri) &&
        ActivityPub::Object.find?(object_iri, include_special: true).nil? &&
        ActivityPub::Actor.find?(object_iri).nil?
